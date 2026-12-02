@@ -35,6 +35,8 @@ class SettingsViewModelTest {
     private class FakeApi : SiteSettingsApi {
         var effort: String? = "high"
         var grace: Int? = 300
+        var idle: Int? = 5
+        var reclaim: Int? = 7
         var failWrite: Exception? = null
         var failRead: Exception? = null
         var models = ModelList(models = listOf(ModelOption("deepseek/v4", efforts = listOf("off", "high", "max"))))
@@ -60,6 +62,28 @@ class SettingsViewModelTest {
             failWrite?.let { throw it }
             writes += seconds
             grace = seconds
+        }
+
+        override fun sandboxIdle(): Int? {
+            failRead?.let { throw it }
+            return idle
+        }
+
+        override fun setSandboxIdle(minutes: Int) {
+            failWrite?.let { throw it }
+            writes += "idle $minutes"
+            idle = minutes
+        }
+
+        override fun sandboxReclaim(): Int? {
+            failRead?.let { throw it }
+            return reclaim
+        }
+
+        override fun setSandboxReclaim(days: Int) {
+            failWrite?.let { throw it }
+            writes += "reclaim $days"
+            reclaim = days
         }
 
         override fun models() = models
@@ -182,5 +206,40 @@ class SettingsViewModelTest {
         viewModel(api) { signedOut = true }
         advanceUntilIdle()
         assertTrue(signedOut)
+    }
+
+    @Test
+    fun sandboxSleepAndReclaimAreReadAndSaved() = runTest(dispatcher) {
+        val api = FakeApi()
+        val vm = viewModel(api)
+        advanceUntilIdle()
+        assertEquals(5, vm.ui.value.idle.value)
+        assertEquals(7, vm.ui.value.reclaim.value)
+
+        vm.chooseIdle(30)
+        vm.chooseReclaim(14)
+        assertEquals(30, vm.ui.value.idle.value)
+        advanceUntilIdle()
+        assertEquals(listOf<Any>("idle 30", "reclaim 14"), api.writes)
+        assertEquals(14, vm.ui.value.reclaim.value)
+
+        // 没存上：拨回去
+        api.failWrite = ApiException(500, null)
+        vm.chooseReclaim(1)
+        advanceUntilIdle()
+        assertEquals(14, vm.ui.value.reclaim.value)
+    }
+
+    @Test
+    fun olderSiteWithoutSandboxSettingsHidesThem() = runTest(dispatcher) {
+        val api = FakeApi().apply {
+            idle = null
+            reclaim = null
+        }
+        val vm = viewModel(api)
+        advanceUntilIdle()
+        assertTrue(vm.ui.value.idle.missing)
+        assertTrue(vm.ui.value.reclaim.missing)
+        assertFalse(vm.ui.value.grace.missing)
     }
 }

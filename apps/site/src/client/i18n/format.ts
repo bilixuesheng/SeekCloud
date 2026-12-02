@@ -130,11 +130,19 @@ export function joinAlternatives(names: string[]): string {
  * （英文 minute、minutes；中文"分钟"）。
  */
 export function minutesParts(minutes: number): { value: string; unit: string } {
+  return durationParts(minutes, "minute");
+}
+
+/** 同上，单位可以是分钟或天（"休眠多久回收"按天）。 */
+export function durationParts(
+  amount: number,
+  unit: "minute" | "day",
+): { value: string; unit: string } {
   const parts = new Intl.NumberFormat(currentLocale(), {
     style: "unit",
-    unit: "minute",
+    unit,
     unitDisplay: "long",
-  }).formatToParts(minutes);
+  }).formatToParts(amount);
   const value = parts
     .filter(
       (p) =>
@@ -142,12 +150,12 @@ export function minutesParts(minutes: number): { value: string; unit: string } {
     )
     .map((p) => p.value)
     .join("");
-  const unit = parts
+  const label = parts
     .filter((p) => p.type === "unit")
     .map((p) => p.value)
     .join("")
     .trim();
-  return { value, unit };
+  return { value, unit: label };
 }
 
 /** 数字：千分位按语言（131,072）。 */

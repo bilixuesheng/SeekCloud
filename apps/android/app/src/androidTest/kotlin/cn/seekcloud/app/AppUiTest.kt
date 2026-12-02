@@ -406,6 +406,17 @@ class AppUiTest {
      * 系统的返回键（收起底部弹层、回到上一页）。按键会让模拟器离开触摸模式，之后点过的按钮会拿到焦点，
      * 有焦点时第一次按返回只清掉焦点；按完切回触摸模式，和手指操作时一样。
      */
+    /**
+     * 点顶栏的返回箭头。设置的子页面用它，不用系统的返回键：返回键发出去偶尔没被页面收到（底部提示刚出现时），
+     * 页面停在原地，下一步就找不到要点的东西。
+     */
+    private fun upArrow() = explain("upArrow") {
+        val node = rule.onNode(hasContentDescription(s(R.string.back)) and hasClickAction())
+        waitUntilStill(node)
+        node.performClick()
+        rule.waitForIdle()
+    }
+
     private fun back() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -602,28 +613,34 @@ class AppUiTest {
             assertTrue(setting(siteB, "default-effort").contains("\"low\""))
             // 锁住的那一项不能再点
             rule.onNode(hasText(s(R.string.effort_max)) and hasClickAction()).assertIsNotEnabled()
-            back()
+            upArrow()
 
-            // 会话：宿主机断开后等待的时长
+            // 会话：闲置多久后休眠沙箱、休眠多久后回收（#32），宿主机断开后等待的时长。
+            // 几项里都有的时长（5、10、30 分钟）不点，免得认不出是哪一项的
             tap(s(R.string.settings_section_sessions))
-            waitFor(s(R.string.session_settings_grace))
-            val tenMinutes = MeasureFormat.getInstance(ULocale.forLocale(context.resources.configuration.locales[0]), MeasureFormat.FormatWidth.WIDE)
-                .format(Measure(10, MeasureUnit.MINUTE))
-            tap(tenMinutes)
-            rule.waitUntil(10_000) { setting(siteB, "host-offline-grace").contains("600") }
-            back()
+            waitFor(s(R.string.session_settings_idle))
+            waitFor(s(R.string.session_settings_reclaim))
+            val format = MeasureFormat.getInstance(ULocale.forLocale(context.resources.configuration.locales[0]), MeasureFormat.FormatWidth.WIDE)
+            tap(format.format(Measure(15, MeasureUnit.MINUTE)))
+            rule.waitUntil(10_000) { setting(siteB, "sandbox-idle").contains("15") }
+            tap(format.format(Measure(14, MeasureUnit.DAY)))
+            rule.waitUntil(10_000) { setting(siteB, "sandbox-reclaim").contains("14") }
+            tap(format.format(Measure(1, MeasureUnit.MINUTE)))
+            rule.waitUntil(10_000) { setting(siteB, "host-offline-grace").contains("60") }
+            upArrow()
 
             // 关于：署名（附加条款要求的原文）、许可证
             tap(s(R.string.settings_about))
             waitFor("基于 SeekCloud")
             waitFor(s(R.string.legal_agpl))
-            // 顶栏的返回箭头也回到分类列表
-            rule.onNode(hasContentDescription(s(R.string.back)) and hasClickAction()).performClick()
+            upArrow()
             waitFor(s(R.string.settings_section_general))
         } finally {
             lock(siteB)
             putSetting(siteB, "default-effort", """{"effort":"high"}""")
             putSetting(siteB, "host-offline-grace", """{"seconds":120}""")
+            putSetting(siteB, "sandbox-idle", """{"minutes":5}""")
+            putSetting(siteB, "sandbox-reclaim", """{"days":7}""")
         }
     }
 

@@ -481,6 +481,18 @@
             "type": "boolean",
             "description": "有新内容（回合结束时没人开着这个会话）"
           },
+          "sandbox": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "asleep",
+              "reclaimed",
+              null
+            ],
+            "description": "沙箱停着时是哪一种：asleep 休眠（文件还在，发消息时启动），reclaimed 回收了（发消息时从会话分支重建）；开着、还没建、正在准备时为 null"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -503,6 +515,7 @@
           "groupId",
           "sortKey",
           "unread",
+          "sandbox",
           "createdAt",
           "updatedAt"
         ]

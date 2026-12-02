@@ -27,6 +27,14 @@ interface SiteSettingsApi {
     fun hostOfflineGrace(): Int?
     fun setHostOfflineGrace(seconds: Int)
 
+    /** 会话闲置多少分钟以后让沙箱休眠（#32）。 */
+    fun sandboxIdle(): Int?
+    fun setSandboxIdle(minutes: Int)
+
+    /** 沙箱休眠多少天以后回收（#32）。 */
+    fun sandboxReclaim(): Int?
+    fun setSandboxReclaim(days: Int)
+
     /** 能用的模型（默认思考强度只列出它们支持的几档，照网页）。 */
     fun models(): ModelList
 }
@@ -41,6 +49,14 @@ class HttpSiteSettings(private val client: ServerClient) : SiteSettingsApi {
         read(HOST_OFFLINE_GRACE)?.get("seconds")?.jsonPrimitive?.intOrNull
 
     override fun setHostOfflineGrace(seconds: Int) = write(HOST_OFFLINE_GRACE, "seconds" to JsonPrimitive(seconds))
+
+    override fun sandboxIdle(): Int? = read(SANDBOX_IDLE)?.get("minutes")?.jsonPrimitive?.intOrNull
+
+    override fun setSandboxIdle(minutes: Int) = write(SANDBOX_IDLE, "minutes" to JsonPrimitive(minutes))
+
+    override fun sandboxReclaim(): Int? = read(SANDBOX_RECLAIM)?.get("days")?.jsonPrimitive?.intOrNull
+
+    override fun setSandboxReclaim(days: Int) = write(SANDBOX_RECLAIM, "days" to JsonPrimitive(days))
 
     override fun models(): ModelList = decode(send(Request.Builder().url(client.address.url("/api/models")).get().build()) ?: "{}")
 
@@ -74,6 +90,8 @@ class HttpSiteSettings(private val client: ServerClient) : SiteSettingsApi {
     companion object {
         const val DEFAULT_EFFORT = "/api/settings/default-effort"
         const val HOST_OFFLINE_GRACE = "/api/settings/host-offline-grace"
+        const val SANDBOX_IDLE = "/api/settings/sandbox-idle"
+        const val SANDBOX_RECLAIM = "/api/settings/sandbox-reclaim"
         private val JSON = "application/json".toMediaType()
         private val json = Json { ignoreUnknownKeys = true }
     }

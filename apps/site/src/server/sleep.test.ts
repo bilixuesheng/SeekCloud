@@ -99,8 +99,13 @@ describe("沙箱的闲置休眠", () => {
     await t.runMaintenance();
     expect(sleeps(sessionId)).toBe(1);
 
+    expect((await view(shortId)).sandbox).toBeNull();
     await t.host.emit({ type: "sandbox.slept", sessionId });
-    expect(await view(shortId)).toMatchObject({ status: "dormant", detail: "done" });
+    expect(await view(shortId)).toMatchObject({
+      status: "dormant",
+      detail: "done",
+      sandbox: "asleep",
+    });
     // 休眠以后不再发
     t.clock.advance(10 * MINUTE);
     await t.runMaintenance();
@@ -203,7 +208,7 @@ describe("沙箱的闲置休眠", () => {
     await t.runMaintenance();
     expect(sleeps(sessionId)).toBe(1);
     await t.host.emit({ type: "sandbox.slept", sessionId });
-    expect((await view(shortId)).status).toBe("failed");
+    expect(await view(shortId)).toMatchObject({ status: "failed", sandbox: "asleep" });
 
     t.clock.advance(10 * MINUTE);
     await t.runMaintenance();
@@ -227,11 +232,17 @@ describe("沙箱的闲置休眠", () => {
     expect(commandsFor(sessionId, "destroy_sandbox")).toBe(1);
     await t.runMaintenance();
     expect(commandsFor(sessionId, "destroy_sandbox")).toBe(1);
-    expect(await view(shortId)).toMatchObject({ status: "dormant", detail: "done" });
+    expect(await view(shortId)).toMatchObject({
+      status: "dormant",
+      detail: "done",
+      sandbox: "reclaimed",
+    });
 
     const prepares = commandsFor(sessionId, "prepare_sandbox");
     await browser.post(`/api/sessions/${shortId}/messages`, { text: "接着做" });
     expect(commandsFor(sessionId, "prepare_sandbox")).toBe(prepares + 1);
+    // 唤醒了：不再写休眠、回收
+    expect((await view(shortId)).sandbox).toBeNull();
     await t.host.emit({ type: "sandbox.ready", sessionId });
     const turn = t.host.last("start_turn");
     expect(turn).toMatchObject({ sessionId, text: "接着做" });

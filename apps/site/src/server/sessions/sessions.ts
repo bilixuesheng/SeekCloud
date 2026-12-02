@@ -1808,6 +1808,7 @@ export class Sessions {
       groupId: r.groupId,
       sortKey: r.sortKey,
       unread: r.unread,
+      sandbox: r.reclaimedAt ? "reclaimed" : r.sleptAt ? "asleep" : null,
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
     }));

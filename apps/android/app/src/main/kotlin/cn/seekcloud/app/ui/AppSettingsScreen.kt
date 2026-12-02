@@ -146,7 +146,7 @@ fun SettingsRoute(
                 EffortSection(ui, viewModel::chooseEffort, viewModel::refresh)
             }
             SettingsPage.Sessions -> SettingsSubpage(stringResource(R.string.settings_section_sessions), back, snackbar, bottomInset) {
-                GraceSection(ui, viewModel::chooseGrace, viewModel::refresh)
+                SessionSettings(ui, viewModel)
             }
             SettingsPage.About -> SettingsSubpage(stringResource(R.string.settings_about), back, snackbar, bottomInset) {
                 AboutSection()
@@ -178,7 +178,7 @@ private fun SettingsHome(
             // 主站的设置（每台主站各是各的）
             CategoryRow(R.drawable.ic_tune, stringResource(R.string.settings_section_general)) { onOpen(SettingsPage.General) }
             // 主站比 App 旧、没有这一项时不显示
-            if (!ui.grace.missing) {
+            if (!ui.grace.missing || !ui.idle.missing || !ui.reclaim.missing) {
                 CategoryRow(R.drawable.ic_chat_bubble, stringResource(R.string.settings_section_sessions)) { onOpen(SettingsPage.Sessions) }
             }
             CategoryRow(
@@ -319,26 +319,60 @@ private fun EffortSection(ui: SiteSettingsUi, onChoose: (String) -> Unit, onRetr
     }
 }
 
-/** 会话：宿主机断开后等多久把它上面运行中的会话标为失败（主站的设置）。 */
+/**
+ * "会话"一类（主站的设置，照网页）：闲置多久后休眠沙箱、休眠多久后回收沙箱（#32），
+ * 宿主机断开后等多久把它上面运行中的会话标为失败。主站没有的那一项不显示。
+ */
 @Composable
-private fun GraceSection(ui: SiteSettingsUi, onChoose: (Int) -> Unit, onRetry: () -> Unit) {
-    SectionTitle(stringResource(R.string.session_settings_grace))
-    SiteSettingBody(ui, ui.grace, onRetry) { current ->
-        val locale = LocalConfiguration.current.locales[0]
-        Column(Modifier.selectableGroup()) {
-            for (seconds in SettingsViewModel.GRACE_CHOICES) {
-                OptionRow(title = minutesText(seconds / 60, locale), selected = current == seconds, enabled = !ui.grace.locked) {
-                    onChoose(seconds)
-                }
-            }
-        }
-        Hint(stringResource(R.string.session_settings_grace_hint))
+private fun SessionSettings(ui: SiteSettingsUi, viewModel: SettingsViewModel) {
+    val sections = listOf(
+        DurationSection(ui.idle, SettingsViewModel.IDLE_CHOICES, { it }, MeasureUnit.MINUTE,
+            R.string.session_settings_idle, R.string.session_settings_idle_hint, viewModel::chooseIdle),
+        DurationSection(ui.reclaim, SettingsViewModel.RECLAIM_CHOICES, { it }, MeasureUnit.DAY,
+            R.string.session_settings_reclaim, R.string.session_settings_reclaim_hint, viewModel::chooseReclaim),
+        // 按秒存、按分钟显示
+        DurationSection(ui.grace, SettingsViewModel.GRACE_CHOICES, { it / 60 }, MeasureUnit.MINUTE,
+            R.string.session_settings_grace, R.string.session_settings_grace_hint, viewModel::chooseGrace),
+    ).filter { !it.setting.missing }
+    sections.forEachIndexed { i, section ->
+        if (i > 0) SectionDivider()
+        DurationChoices(ui, section, viewModel::refresh)
     }
 }
 
-/** 时长按系统语言写（"5 分钟"、"5 minutes"），和网页的 minutesParts 一样交给系统的格式。 */
-private fun minutesText(minutes: Int, locale: java.util.Locale): String =
-    MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.WIDE).format(Measure(minutes, MeasureUnit.MINUTE))
+private class DurationSection(
+    val setting: SiteSetting<Int>,
+    val choices: List<Int>,
+    /** 存的数换成显示的数（秒换成分钟）。 */
+    val shown: (Int) -> Int,
+    val unit: MeasureUnit,
+    val title: Int,
+    val hint: Int,
+    val onChoose: (Int) -> Unit,
+)
+
+/** 一项选时长的设置：几个固定的值，点了当场存。 */
+@Composable
+private fun DurationChoices(ui: SiteSettingsUi, section: DurationSection, onRetry: () -> Unit) {
+    SectionTitle(stringResource(section.title))
+    SiteSettingBody(ui, section.setting, onRetry) { current ->
+        val locale = LocalConfiguration.current.locales[0]
+        Column(Modifier.selectableGroup()) {
+            for (choice in section.choices) {
+                OptionRow(
+                    title = durationText(section.shown(choice), section.unit, locale),
+                    selected = current == choice,
+                    enabled = !section.setting.locked,
+                ) { section.onChoose(choice) }
+            }
+        }
+        Hint(stringResource(section.hint))
+    }
+}
+
+/** 时长按系统语言写（"5 分钟"、"7 天"、"5 minutes"），和网页的 durationParts 一样交给系统的格式。 */
+private fun durationText(amount: Int, unit: MeasureUnit, locale: java.util.Locale): String =
+    MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.WIDE).format(Measure(amount, unit))
 
 /** 一项主站的设置：还没读到时转圈或给"重试"；读到了显示 [content]；不让改时在下面说明。 */
 @Composable

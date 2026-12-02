@@ -202,6 +202,9 @@ export const zh = {
   "session.info": "会话信息",
   "session.status": "状态",
   "session.repo": "仓库",
+  "session.sandbox": "沙箱",
+  "session.sandboxAsleep": "已休眠，发送消息时自动启动",
+  "session.sandboxReclaimed": "已回收，发送消息时重建",
   "session.branch": "分支",
   "session.changes": "改动",
   "session.menu": "会话菜单",
@@ -463,6 +466,12 @@ export const zh = {
   "passkey.deleteHint":
     "删除“{name}”后，将无法再用它登录。设备上保存的通行密钥需要在设备上另行删除。",
 
+  "sessionSettings.idle": "闲置多久后休眠沙箱",
+  "sessionSettings.idleHint":
+    "会话等待回复超过此时长，且沙箱中没有仍在运行的后台命令时，沙箱将停止运行，文件保留。再次发送消息时沙箱自动启动，此前运行的进程（如开发服务器）需要重新启动。",
+  "sessionSettings.reclaim": "休眠多久后回收沙箱",
+  "sessionSettings.reclaimHint":
+    "沙箱休眠超过此时长将被删除。再次发送消息时，从会话分支重新克隆仓库并恢复对话；仓库以外的文件和被忽略的文件（如依赖、构建产物）不会保留。最近一次推送失败的会话不会被回收。宿主机磁盘用量超过 80% 时，休眠最久的沙箱将提前回收。",
   "sessionSettings.grace": "宿主机断开后等待",
   "sessionSettings.graceHint":
     "宿主机与主站的连接断开超过此时长，宿主机上正在运行的会话将标记为失败。连接断开期间沙箱中的 Agent 仍在运行，在此时长内重新连接，会话将照常继续。网络不稳定时可适当延长。",

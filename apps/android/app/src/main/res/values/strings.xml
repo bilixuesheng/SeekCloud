@@ -237,6 +237,9 @@
     <string name="session_info" tools:ignore="UnusedResources">Session info</string>
     <string name="session_status" tools:ignore="UnusedResources">Status</string>
     <string name="session_repo" tools:ignore="UnusedResources">Repository</string>
+    <string name="session_sandbox" tools:ignore="UnusedResources">Sandbox</string>
+    <string name="session_sandbox_asleep" tools:ignore="UnusedResources">Asleep; starts again when you send a message</string>
+    <string name="session_sandbox_reclaimed" tools:ignore="UnusedResources">Reclaimed; rebuilt when you send a message</string>
     <string name="session_branch" tools:ignore="UnusedResources">Branch</string>
     <string name="session_changes" tools:ignore="UnusedResources">Changes</string>
     <string name="session_menu" tools:ignore="UnusedResources">Session options</string>
@@ -413,6 +416,10 @@
     <string name="common_change" tools:ignore="UnusedResources">Change</string>
     <string name="common_set" tools:ignore="UnusedResources">Set</string>
     <string name="common_continue" tools:ignore="UnusedResources">Continue</string>
+    <string name="session_settings_idle" tools:ignore="UnusedResources">Put idle sandboxes to sleep after</string>
+    <string name="session_settings_idle_hint" tools:ignore="UnusedResources">When a session has been waiting for a reply this long and nothing is still running in the background, its sandbox stops and keeps its files. Sending a message starts it again; processes that were running, such as dev servers, need to be started again.</string>
+    <string name="session_settings_reclaim" tools:ignore="UnusedResources">Reclaim sleeping sandboxes after</string>
+    <string name="session_settings_reclaim_hint" tools:ignore="UnusedResources">A sandbox that has been asleep this long is deleted. Sending a message rebuilds it: repositories are cloned again from the session branch and the conversation is restored. Files outside the repositories and ignored files, such as dependencies and build output, are not kept. Sessions whose last push failed are never reclaimed. When a host\'s disk is nearly full (over 80%), the sandboxes that have been asleep longest are reclaimed early.</string>
     <string name="session_settings_grace" tools:ignore="UnusedResources">Wait after a host disconnects</string>
     <string name="session_settings_grace_hint" tools:ignore="UnusedResources">If a host stays disconnected from the site longer than this, its running sessions are marked as failed. The Agent in the sandbox keeps running while disconnected, so sessions continue as usual if the host reconnects in time. Lengthen this on unstable networks.</string>
     <string name="models_deepseek_name" tools:ignore="UnusedResources">DeepSeek</string>

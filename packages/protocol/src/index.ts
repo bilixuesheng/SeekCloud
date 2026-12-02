@@ -421,6 +421,10 @@ export interface PullRequestRef {
   state: PullRequestState;
 }
 
+/** 会话的沙箱停着的时候是哪一种（#32）：asleep 休眠（文件还在），reclaimed 回收了（发消息时重建）。 */
+export const SANDBOX_RESTS = ["asleep", "reclaimed"] as const;
+export type SandboxRest = (typeof SANDBOX_RESTS)[number];
+
 /** 主站给浏览器的会话。对外只用会话短 ID。 */
 export interface Session extends SessionState {
   shortId: string;
@@ -443,6 +447,8 @@ export interface Session extends SessionState {
   sortKey: number;
   /** 有新内容：回合结束时没人开着这个会话就为真，打开就消掉；也能在菜单里手动标。 */
   unread: boolean;
+  /** 沙箱休眠了、回收了（#32）；开着、还没建、正在准备时为 null。 */
+  sandbox: SandboxRest | null;
   createdAt: string;
   updatedAt: string;
 }

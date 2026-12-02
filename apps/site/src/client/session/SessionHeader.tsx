@@ -15,6 +15,7 @@ import {
   LinkIcon,
   ListIcon,
   MenuIcon,
+  MoonIcon,
   PencilIcon,
   PinIcon,
   PlusIcon,
@@ -144,6 +145,11 @@ function SessionInfo({
           ? t("environment.deleted")
           : environmentLabel(session.environmentName)}
       </InfoRow>
+      {session.sandbox && (
+        <InfoRow icon={<MoonIcon />} label={t("session.sandbox")}>
+          {t(session.sandbox === "asleep" ? "session.sandboxAsleep" : "session.sandboxReclaimed")}
+        </InfoRow>
+      )}
       {session.repos.length === 0 && (
         <InfoRow icon={<GitHubMark size={14} />} label={t("session.repo")}>
           {t("repo.noRepo")}

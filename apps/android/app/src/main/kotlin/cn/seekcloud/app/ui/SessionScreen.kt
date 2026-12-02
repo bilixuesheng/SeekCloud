@@ -434,6 +434,11 @@ private fun SessionInfoSheet(session: SessionSummary, status: String, detail: St
                     else -> env
                 },
             )
+            // 沙箱休眠了、回收了（#32）；主站以后加了别的说法不认得时不显示
+            when (session.sandbox) {
+                "asleep" -> InfoRow(stringResource(R.string.session_sandbox), stringResource(R.string.session_sandbox_asleep))
+                "reclaimed" -> InfoRow(stringResource(R.string.session_sandbox), stringResource(R.string.session_sandbox_reclaimed))
+            }
             if (session.repos.isEmpty()) InfoRow(stringResource(R.string.session_repo), stringResource(R.string.repo_no_repo))
             for (repo in session.repos) {
                 InfoRow(
