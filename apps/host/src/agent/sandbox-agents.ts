@@ -2,6 +2,7 @@ import { type HostEvent, MAX_AGENT_ARCHIVE_BASE64 } from "@seekcloud/protocol";
 import type { GitSessions } from "../git-proxy/sessions";
 import { type SandboxGit, sandboxGitEnv, WORKSPACE, workspaceDirs } from "../sandbox/provision";
 import type { Sandboxes } from "../sandbox/sandboxes";
+import { backgroundJobs } from "./background-jobs";
 import { DshAgent, type TurnInput } from "./dsh-agent";
 import {
   dshRoute,
@@ -25,6 +26,10 @@ export interface AgentHost {
    * 沙箱里已经有会话文件时什么也不做。
    */
   restore?(sessionId: string, archive: string): Promise<void>;
+  /**
+   * 沙箱里还有几样活没干完（#32，休眠之前问）：回合还没结束算一样，加上还在跑的后台命令。读不出来时抛错。
+   */
+  busy?(sessionId: string): Promise<number>;
 }
 
 /** 通用镜像里的路径（apps/host/sandbox/image/Dockerfile）。 */
@@ -226,6 +231,15 @@ export class SandboxAgents implements AgentHost {
 
   stopTurn(sessionId: string, turnId: string): Promise<void> {
     return this.#agents.get(sessionId)?.stopTurn(turnId) ?? Promise.resolve();
+  }
+
+  async busy(sessionId: string): Promise<number> {
+    if (this.#turns.has(sessionId)) return 1;
+    return backgroundJobs(this.#exec(sessionId), {
+      node: IMAGE.node,
+      dsh: IMAGE.dsh,
+      sessions: `${IMAGE.dshHome}/sessions`,
+    });
   }
 
   close(sessionId: string): void {

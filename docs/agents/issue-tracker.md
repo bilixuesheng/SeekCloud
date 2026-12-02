@@ -4,8 +4,12 @@
 
 ## 用什么工具
 
-- **Claude Code 云端会话**：用 GitHub MCP 工具（`mcp__github__*`）。云端会话里没有 `gh` 命令。
-- **本地**：可以用 `gh`，效果一样。
+- **Claude Code 云端会话**：用 `gh api` 调 GitHub 的 REST 接口（2026-12-02 起 GitHub MCP 工具停用了；GraphQL 不通，`gh issue`、`gh pr` 这些子命令也用不了）。下面写的 `issue_read` 这些是以前 MCP 工具的名字，换成对应的 REST 接口：
+  - 读：`gh api repos/bilixuesheng/SeekCloud/issues/<n>`，评论 `…/issues/<n>/comments`，子 issue `…/issues/<n>/sub_issues`；
+  - 新建：`gh api repos/bilixuesheng/SeekCloud/issues -f title=… -F body=@文件`，挂到规格下面用 `…/issues/<规格>/sub_issues -F sub_issue_id=<新 issue 的 id>`；
+  - 评论：`gh api …/issues/<n>/comments -F body=@文件`；
+  - 改标签、关闭：`gh api -X PATCH …/issues/<n> …`。
+- **本地**：可以用 `gh` 的子命令，效果一样。
 
 ## 约定
 

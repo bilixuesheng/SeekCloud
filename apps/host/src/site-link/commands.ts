@@ -63,8 +63,11 @@ export function handleCommands(deps: {
     switch (command.type) {
       case "prepare_sandbox": {
         const { sessionId, aiLabels } = command;
-        // 会话临时令牌：沙箱用它向 Git 代理表明身份（ADR 0003）。沙箱停止时作废。
-        const sessionToken = randomBytes(32).toString("base64url");
+        // 会话临时令牌：沙箱用它向 Git 代理表明身份（ADR 0003）。沙箱停止时作废（休眠时注销登记，#32）。
+        // 沙箱还开着、又收到准备沙箱（比如休眠没成、管理员紧接着发了消息）时沿用原来的令牌：
+        // 正在跑的 Agent 和后台命令手里拿着它
+        const sessionToken =
+          deps.sessions.get(sessionId)?.sessionToken ?? randomBytes(32).toString("base64url");
         deps.sessions.register({
           sessionId,
           sessionToken,
@@ -135,6 +138,31 @@ export function handleCommands(deps: {
         deps.agents?.close(sessionId);
         const sandboxes = deps.sandboxes;
         if (sandboxes) inOrder(sessionId, "删除沙箱", () => sandboxes.destroy(sessionId));
+        return;
+      }
+      case "sleep_sandbox": {
+        const { sessionId } = command;
+        const sandboxes = deps.sandboxes;
+        inOrder(
+          sessionId,
+          "休眠沙箱",
+          async () => {
+            if (sandboxes && (await sandboxes.running(sessionId))) {
+              // 回合还没结束、还有后台命令在跑：这次不停（读不出来时也不停，宁可多开一会儿）
+              const jobs = (await deps.agents?.busy?.(sessionId)) ?? 0;
+              if (jobs > 0) {
+                deps.send({ type: "sandbox.busy", sessionId, jobs });
+                return;
+              }
+            }
+            // 先作废令牌、断开 Agent，再停沙箱：停的过程中沙箱已经连不上 Git 代理和模型网关
+            deps.sessions.remove(sessionId);
+            deps.agents?.close(sessionId);
+            await sandboxes?.stop(sessionId);
+            deps.send({ type: "sandbox.slept", sessionId });
+          },
+          () => deps.send({ type: "sandbox.busy", sessionId, jobs: 0 }),
+        );
         return;
       }
       case "start_turn": {

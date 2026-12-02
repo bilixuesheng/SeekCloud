@@ -179,6 +179,18 @@
         ],
         "description": "宿主机断线多久以后，把它上面运行中的会话标为失败。可选：60、120、300、600、1800 秒"
       },
+      "SandboxIdle": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "description": "会话等待回复多久以后让沙箱休眠（停下，文件留着，再发消息时接着用）。可选：5、10、15、30、60 分钟"
+      },
       "ProxyHopsView": {
         "allOf": [
           {
@@ -3570,6 +3582,169 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HostOfflineGrace"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不支持这个时长",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "没有登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "这项设置不能修改（主干里不会出现）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/sandbox-idle": {
+      "get": {
+        "summary": "会话等待回复多久以后让沙箱休眠",
+        "responses": {
+          "200": {
+            "description": "没改过时是 5 分钟",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxIdle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "没有登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "修改会话等待回复多久以后让沙箱休眠",
+        "description": "已经在等待回复的会话也按新的时长算。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxIdle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "改好以后的值",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxIdle"
                 }
               }
             }

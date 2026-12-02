@@ -8,6 +8,7 @@ import type { Database } from "./db/client";
 import { apiError, handleError } from "./errors";
 import { ModelGateway } from "./gateway/gateway";
 import type { GitHub } from "./github/port";
+import { registerMaintenance } from "./maintenance";
 import { createModelCatalog, type ModelCatalog } from "./models/providers";
 import type { OutboundNetwork } from "./network/address";
 import type {
@@ -221,6 +222,7 @@ export function createApp(deps: AppDeps) {
           pinTitles: new PinTitles({ models }, gateway, platform),
         },
   );
+  registerMaintenance(deps, "让闲置的沙箱休眠", () => sessions.sleepIdle());
   app.route("/api/account", accountRoutes(deps));
   app.route("/api/auth", deps.identity.routes);
   app.route("/api/github", githubRoutes(deps, sessions));

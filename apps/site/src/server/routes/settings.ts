@@ -12,6 +12,8 @@ import {
   LanguageValue,
   ProxyHopsValue,
   readSetting,
+  SANDBOX_IDLE_CHOICES,
+  SandboxIdleValue,
   writeSetting,
 } from "../settings";
 import { jsonBody as json, newRouter } from "./router";
@@ -95,6 +97,34 @@ const putHostOfflineGraceRoute = createRoute({
   request: { body: { ...json(HostOfflineGrace), required: true } },
   responses: {
     200: { description: "改好以后的值", ...json(HostOfflineGrace) },
+    400: errorResponse("不支持这个时长"),
+    401: errorResponse("没有登录"),
+    403: errorResponse("这项设置不能修改（主干里不会出现）"),
+  },
+});
+
+const SandboxIdle = z.object({ minutes: SandboxIdleValue }).openapi("SandboxIdle", {
+  description: `会话等待回复多久以后让沙箱休眠（停下，文件留着，再发消息时接着用）。可选：${SANDBOX_IDLE_CHOICES.join("、")} 分钟`,
+});
+
+const getSandboxIdleRoute = createRoute({
+  method: "get",
+  path: "/sandbox-idle",
+  summary: "会话等待回复多久以后让沙箱休眠",
+  responses: {
+    200: { description: "没改过时是 5 分钟", ...json(SandboxIdle) },
+    401: errorResponse("没有登录"),
+  },
+});
+
+const putSandboxIdleRoute = createRoute({
+  method: "put",
+  path: "/sandbox-idle",
+  summary: "修改会话等待回复多久以后让沙箱休眠",
+  description: "已经在等待回复的会话也按新的时长算。",
+  request: { body: { ...json(SandboxIdle), required: true } },
+  responses: {
+    200: { description: "改好以后的值", ...json(SandboxIdle) },
     400: errorResponse("不支持这个时长"),
     401: errorResponse("没有登录"),
     403: errorResponse("这项设置不能修改（主干里不会出现）"),
@@ -300,6 +330,21 @@ export function settingsRoutes(deps: AppDeps, sessions: Sessions) {
         return c.json(locked, 403);
       }
       return c.json({ seconds }, 200);
+    })
+    .openapi(getSandboxIdleRoute, async (c) => {
+      const me = await deps.identity.currentUser(c);
+      if (!me) return c.json(notLoggedIn, 401);
+      const minutes = await readSetting(deps, "sandbox_idle_minutes", { userId: me.id });
+      return c.json({ minutes }, 200);
+    })
+    .openapi(putSandboxIdleRoute, async (c) => {
+      const me = await deps.identity.currentUser(c);
+      if (!me) return c.json(notLoggedIn, 401);
+      const { minutes } = c.req.valid("json");
+      if (!(await writeSetting(deps, "sandbox_idle_minutes", { userId: me.id }, minutes))) {
+        return c.json(locked, 403);
+      }
+      return c.json({ minutes }, 200);
     })
     .openapi(getProxyHopsRoute, async (c) => {
       const me = await deps.identity.currentUser(c);

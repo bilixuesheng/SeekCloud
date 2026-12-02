@@ -93,6 +93,10 @@ export interface SandboxHost {
   setAiLabels(sessionId: string, aiLabels: AiLabels): Promise<void>;
   /** 停掉并删除沙箱和它的文件。沙箱不在时什么也不做。 */
   destroy(sessionId: string): Promise<void>;
+  /** 停下沙箱，文件留着（休眠，#32）。沙箱不在时什么也不做。 */
+  stop(sessionId: string): Promise<void>;
+  /** 沙箱在不在跑（不在、停着都算不在）。 */
+  running(sessionId: string): Promise<boolean>;
   /** 宿主机上现在开着几个沙箱（停着的不算），上报负载用。 */
   count(): Promise<number>;
 }
@@ -192,6 +196,10 @@ export class Sandboxes implements SandboxHost {
       await this.#applyQuota(sessionId, container);
       return { sessionId, containerId: container.Id, state: "running" };
     });
+  }
+
+  async running(sessionId: string): Promise<boolean> {
+    return (await this.find(sessionId))?.state === "running";
   }
 
   /** 停下沙箱，文件留着（休眠）。沙箱不在时什么也不做。 */

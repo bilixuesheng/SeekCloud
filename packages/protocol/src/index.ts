@@ -340,6 +340,12 @@ export type HostCommand =
    */
   | { type: "destroy_sandbox"; sessionId: string }
   /**
+   * 会话闲置够久了（#32）：停下沙箱，文件留着，会话临时令牌立即作废。沙箱里还有后台命令在跑（或者回合还没结束）时
+   * 不停，回 sandbox.busy；停好了回 sandbox.slept。之后再收到 prepare_sandbox 就启动原来的沙箱接着用。
+   * 旧版本的宿主机不认识这个命令，照"不认识的命令"忽略，沙箱一直开着。
+   */
+  | { type: "sleep_sandbox"; sessionId: string }
+  /**
    * 管理员点了"停止"：停下这个回合，不停后台命令；宿主机照常补提交和推送。
    * 主站这时已经把回合记成已停止，之后这个回合的事件都会被忽略。
    */
@@ -398,6 +404,10 @@ export type HostEvent =
   /** 回合结束时会话分支对比基础分支的改动（改动面板）。主站存最新的一份，不进会话事件。 */
   | { type: "workspace.diff"; sessionId: string; turnId: string; repos: RepoDiff[] }
   | { type: "sandbox.failed"; sessionId: string; error: SafeError }
+  /** 回 sleep_sandbox：沙箱停好了（文件留着），会话临时令牌已经作废。 */
+  | { type: "sandbox.slept"; sessionId: string }
+  /** 回 sleep_sandbox：沙箱里还有后台命令在跑（jobs 个）或者回合还没结束，这次没停。主站过一阵再试。 */
+  | { type: "sandbox.busy"; sessionId: string; jobs: number }
   | { type: "agent"; sessionId: string; turnId: string; event: AgentEvent }
   | ({ type: "progress"; sessionId: string; turnId: string } & ModelProgress)
   | ({ type: "delta"; sessionId: string; turnId: string } & TextDelta);

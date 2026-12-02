@@ -47,6 +47,9 @@ import type { WaitingCheck } from "./waiting-check";
 /** 一次读多少条事件。 */
 export const EVENT_PAGE = 500;
 
+/** 发出"休眠沙箱"以后等宿主机回话的最长时间（#32）：过了就当作这次没停，重新计时。 */
+export const SLEEP_ANSWER_MS = 2 * 60_000;
+
 /** 会话列表最多给这么多个最近有动静的会话；置顶的不受这个数限制。 */
 const LIST_LIMIT = 200;
 
@@ -245,6 +248,7 @@ export class Sessions {
             effort,
             createdAt: now,
             updatedAt: now,
+            statusSince: now,
             sortKey: now.getTime(),
           })
           .returning();
@@ -740,7 +744,9 @@ export class Sessions {
       ) {
         return "model_gone" as const;
       }
-      if (session.status === "waiting") {
+      // 已经发出"休眠沙箱"、宿主机还没回话（#32）：当作休眠了，照唤醒的路子走（宿主机先停后启，不会停在半路）
+      const sleeping = session.status === "waiting" && session.sleepRequestedAt !== null;
+      if (session.status === "waiting" && !sleeping) {
         const command = await this.#startTurn(tx, session, { ...message, text: body });
         return { kind: "started" as const, session, command };
       }
@@ -755,11 +761,11 @@ export class Sessions {
         const queued = await this.#enqueue(tx, session, { ...message, text: body });
         return { kind: "queued" as const, session, queued };
       }
-      if (session.status === "dormant" || session.status === "failed") {
+      if (session.status === "dormant" || session.status === "failed" || sleeping) {
         // 休眠的会话没有沙箱，失败的会话沙箱出了错（2026-11-15 用户定的：失败以后也能接着发）：
         // 消息先排队，会话回到排队中去重新准备沙箱，沙箱好了再合成回合。
         const queued = await this.#enqueue(tx, session, { ...message, text: body });
-        await this.#setStatus(tx, session.id, null, { status: "queued", detail: null });
+        await this.#wake(tx, session);
         return { kind: "woken" as const, session, queued };
       }
       return "session_closed" as const;
@@ -817,17 +823,18 @@ export class Sessions {
         .limit(1);
       // 没有回合可以插话，也不能马上开始回合：消息留在队里，不能删。
       // 休眠或失败的去重新准备沙箱；已经在重新准备的（没有等着的回合）沙箱好了自然会合成回合；已归档的不能发。
-      if (session.status !== "waiting" && !turn) {
+      const sleeping = session.status === "waiting" && session.sleepRequestedAt !== null;
+      if ((session.status !== "waiting" || sleeping) && !turn) {
         const [kept] = await tx
           .select({ id: queuedMessages.id })
           .from(queuedMessages)
           .where(and(eq(queuedMessages.id, queueId), eq(queuedMessages.sessionId, session.id)));
         if (!kept) return "queued_not_found" as const;
         if (session.status === "archived") return "session_closed" as const;
-        if (session.status !== "dormant" && session.status !== "failed") {
+        if (session.status !== "dormant" && session.status !== "failed" && !sleeping) {
           return { session, command: undefined };
         }
-        await this.#setStatus(tx, session.id, null, { status: "queued", detail: null });
+        await this.#wake(tx, session);
         return { session, command: undefined, wake: true };
       }
       const [row] = await tx
@@ -1021,6 +1028,8 @@ export class Sessions {
       if (event.type === "sandbox.ready") next = await this.#sandboxReady(tx, session);
       else if (event.type === "sandbox.failed")
         await this.#sandboxFailed(tx, session, toSafeError(event.error));
+      else if (event.type === "sandbox.slept") await this.#sandboxSlept(tx, session);
+      else if (event.type === "sandbox.busy") await this.#sandboxBusy(tx, session);
       else next = await this.#agentEvent(tx, session, event.turnId, event.event);
       return { session, next };
     });
@@ -1178,6 +1187,98 @@ export class Sessions {
     const queued = { id: (row as { id: string }).id, text: message.text };
     await this.#append(tx, session.id, null, { type: "message.queued", ...queued });
     return queued;
+  }
+
+  /** 唤醒：会话回到排队中去重新准备沙箱（休眠的启动原来的沙箱，回收过的重建）。 */
+  async #wake(tx: Tx, session: SessionRow): Promise<void> {
+    if (session.sleepRequestedAt !== null) {
+      await tx.update(sessions).set({ sleepRequestedAt: null }).where(eq(sessions.id, session.id));
+    }
+    await this.#setStatus(tx, session.id, null, { status: "queued", detail: null });
+  }
+
+  /**
+   * 宿主机停好了沙箱（#32）。会话还在等待回复：记成休眠，附加说明（等你输入、已完成）照旧保留。
+   * 这期间管理员发了消息（已经唤醒）：宿主机接下来会按准备沙箱再启动，这里什么也不做。
+   */
+  async #sandboxSlept(tx: Tx, session: SessionRow): Promise<void> {
+    if (session.sleepRequestedAt === null) return;
+    await tx
+      .update(sessions)
+      .set({ sleepRequestedAt: null, sleptAt: this.#deps.clock.now() })
+      .where(eq(sessions.id, session.id));
+    if (session.status !== "waiting") return;
+    await this.#setStatus(tx, session.id, null, {
+      status: "dormant",
+      detail: session.statusDetail,
+    });
+  }
+
+  /** 沙箱里还有后台命令在跑，这次没停（#32）：从现在起重新计时，过一个闲置时长再试。界面上不显示。 */
+  async #sandboxBusy(tx: Tx, session: SessionRow): Promise<void> {
+    if (session.sleepRequestedAt === null) return;
+    await tx
+      .update(sessions)
+      .set({ sleepRequestedAt: null, statusSince: this.#deps.clock.now() })
+      .where(eq(sessions.id, session.id));
+  }
+
+  /**
+   * 让闲置的沙箱休眠（#32，定期任务每分钟跑一次）：会话等待回复满设置里的时长（默认 5 分钟），发"休眠沙箱"。
+   * 宿主机回 slept 记成休眠，回 busy（还有后台命令）过一个闲置时长再试；过了 SLEEP_ANSWER_MS 还没回话
+   * （宿主机断线了、版本太旧不认识这个命令）就当作这次没停，重新计时。
+   */
+  async sleepIdle(): Promise<void> {
+    const now = this.#deps.clock.now();
+    const rows = await this.#deps.db
+      .select({
+        id: sessions.id,
+        userId: sessions.userId,
+        statusSince: sessions.statusSince,
+        updatedAt: sessions.updatedAt,
+        sleepRequestedAt: sessions.sleepRequestedAt,
+      })
+      .from(sessions)
+      .where(eq(sessions.status, "waiting"));
+    const idleMs = new Map<string, number>();
+    const commands: HostCommand[] = [];
+    for (const row of rows) {
+      if (row.sleepRequestedAt) {
+        if (now.getTime() - row.sleepRequestedAt.getTime() < SLEEP_ANSWER_MS) continue;
+        await this.#deps.db
+          .update(sessions)
+          .set({ sleepRequestedAt: null, statusSince: now })
+          .where(and(eq(sessions.id, row.id), eq(sessions.sleepRequestedAt, row.sleepRequestedAt)));
+        continue;
+      }
+      let limit = idleMs.get(row.userId);
+      if (limit === undefined) {
+        limit =
+          (await readSetting(this.#deps, "sandbox_idle_minutes", { userId: row.userId })) * 60_000;
+        idleMs.set(row.userId, limit);
+      }
+      const since = (row.statusSince ?? row.updatedAt).getTime();
+      if (now.getTime() - since < limit) continue;
+      const sent = await this.#deps.db.transaction(async (tx) => {
+        const [current] = await tx
+          .select()
+          .from(sessions)
+          .where(eq(sessions.id, row.id))
+          .for("update");
+        // 加锁以后再核对一遍：这期间管理员可能发了消息
+        if (current?.status !== "waiting" || current.sleepRequestedAt !== null) return false;
+        if (
+          now.getTime() - (current.statusSince ?? current.updatedAt).getTime() <
+          (limit as number)
+        ) {
+          return false;
+        }
+        await tx.update(sessions).set({ sleepRequestedAt: now }).where(eq(sessions.id, row.id));
+        return true;
+      });
+      if (sent) commands.push({ type: "sleep_sandbox", sessionId: row.id });
+    }
+    for (const command of commands) this.#send(command);
   }
 
   async #sandboxFailed(tx: Tx, session: SessionRow, error: SafeError): Promise<void> {
@@ -1469,7 +1570,11 @@ export class Sessions {
   ) {
     await tx
       .update(sessions)
-      .set({ status: state.status, statusDetail: state.detail })
+      .set({
+        status: state.status,
+        statusDetail: state.detail,
+        statusSince: this.#deps.clock.now(),
+      })
       .where(eq(sessions.id, sessionId));
     await this.#append(tx, sessionId, turn, {
       type: "status",
