@@ -207,6 +207,50 @@ describe.skipIf(!enabled)("在沙箱里跑一个回合", { timeout: 300_000 }, (
     expect(request?.headers["x-api-key"]).toBeUndefined();
   });
 
+  it("后台命令（#32）：回合结束以后还在跑，休眠之前问的时候算忙；命令结束以后不算", async () => {
+    model.script = [
+      {
+        tools: [
+          {
+            id: "toolu_bg",
+            name: "bash",
+            input: { command: "sleep 600", run_in_background: true, description: "在后台等着" },
+          },
+        ],
+      },
+      { text: "在后台跑着" },
+    ];
+    const before = events.length;
+    await agents.startTurn(sessionId, {
+      turnId: "t-bg",
+      text: "在后台跑一个长命令",
+      model: "deepseek-flash",
+      effort: "high",
+      firstTurn: false,
+    });
+    const mine = () =>
+      events
+        .slice(before)
+        .flatMap((e) => (e.type === "agent" && e.sessionId === sessionId ? [e.event] : []));
+    const end = await until(
+      () => mine().find((e) => e.type === "turn.ended"),
+      "跑后台命令的回合结束",
+    );
+    expect(end, logs.slice(-20).join("\n")).toEqual({ type: "turn.ended", reason: "completed" });
+    // 回合结束了，后台命令还在跑：宿主机不让沙箱休眠
+    expect(await agents.busy(sessionId)).toBeGreaterThan(0);
+
+    // 命令结束（这里直接杀掉）以后，dsh 记下任务结束，不再算忙
+    await sandboxes.exec(sessionId, ["pkill", "-f", "sleep 600"], { user: "0" });
+    const deadline = Date.now() + 60_000;
+    let jobs = await agents.busy(sessionId);
+    while (jobs > 0 && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1000));
+      jobs = await agents.busy(sessionId);
+    }
+    expect(jobs).toBe(0);
+  }, 240_000);
+
   it("有仓库的会话：克隆、切到会话分支，Agent 在主仓库里提交，提交带签名和尾注，推送经 Git 代理到 GitHub", async () => {
     const repo = {
       fullName: "acme/app",
