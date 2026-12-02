@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -115,7 +116,23 @@ class AppUiTest {
     private fun tap(text: String, substring: Boolean = false) = explain("tap \"$text\"") {
         val node = rule.onNode(hasText(text, substring = substring) and hasClickAction() and !hasAnyAncestor(isDialog()))
         runCatching { node.performScrollTo() }
+        waitUntilStill(node)
         node.performClick()
+    }
+
+    /**
+     * 等这个节点不再挪动：键盘弹出、收起时页面跟着重排（键盘的动画是系统在走，不归测试时钟管），
+     * 按下和抬起之间按钮挪了位置，这一下就落空了。隔 100 毫秒量两次位置一样再点，最多等 3 秒。
+     */
+    private fun waitUntilStill(node: SemanticsNodeInteraction) {
+        var last = node.fetchSemanticsNode().boundsInRoot
+        repeat(30) {
+            Thread.sleep(100)
+            rule.waitForIdle()
+            val now = node.fetchSemanticsNode().boundsInRoot
+            if (now == last) return
+            last = now
+        }
     }
 
     /** 底部弹层（会话菜单）里的一项：弹层是单独的窗口，不按"在不在弹窗里"区分。 */
@@ -487,12 +504,16 @@ class AppUiTest {
         val inset = 4 * context.resources.displayMetrics.density
         val y = bar.center.y
         fun x(index: Float) = bar.left + inset + (bar.width - 2 * inset) * (index + 0.5f) / count
-        val recording = automation.executeShellCommand("screenrecord --time-limit 12 --size 540x1200 --bit-rate 2000000 $SCREENS/$file")
+        val recording = automation.executeShellCommand("screenrecord --time-limit 170 --size 540x1200 --bit-rate 2000000 $SCREENS/$file")
         Thread.sleep(1200)
         rule.mainClock.autoAdvance = false
+        // 测试时钟一帧一帧推比真实时间慢：记下一共推了几帧、真实用了多久，取回来以后按比例加速（记在文件名里）
+        var frameCount = 0
+        val realStart = SystemClock.uptimeMillis()
         try {
             fun frames(n: Int) = repeat(n) {
                 rule.mainClock.advanceTimeByFrame()
+                frameCount++
                 Thread.sleep(16)
             }
             var down = SystemClock.uptimeMillis()
@@ -530,10 +551,14 @@ class AppUiTest {
         } finally {
             rule.mainClock.autoAdvance = true
         }
+        val realMs = SystemClock.uptimeMillis() - realStart
+        val virtualMs = frameCount * 16L
         // 停下录屏（录屏程序收到 SIGINT 会把文件写完整），等它退出
         shell("pkill -INT screenrecord")
         java.io.FileInputStream(recording.fileDescriptor).use { it.readBytes() }
         recording.close()
+        // 两个时长写进文件名（shell 命令不经过 sh，没法重定向写文件）：press-x.v6000.r42000.mp4
+        shell("mv $SCREENS/$file $SCREENS/${file.removeSuffix(".mp4")}.v$virtualMs.r$realMs.mp4")
         rule.waitForIdle()
     }
 
