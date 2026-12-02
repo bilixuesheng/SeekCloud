@@ -405,6 +405,8 @@ describe("模型网关", () => {
   it("会话在运行中时，用量记在当前回合上", async () => {
     t.host.manual = true;
     await browser.post(`/api/sessions/${shortId}/messages`, { text: "再来" });
+    // 前面跑定期任务时把时钟拨过了好几天，沙箱已经闲置休眠（#32）：发消息先准备沙箱，好了再开始回合
+    await t.host.emit({ type: "sandbox.ready", sessionId });
     const turnId = t.host.last("start_turn").turnId;
     await (await call(ask())).text();
     expect((await usageRows()).at(-1)?.turnId).toBe(turnId);
