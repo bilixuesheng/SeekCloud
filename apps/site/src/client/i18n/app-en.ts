@@ -56,7 +56,7 @@ export const appEn: AppCatalog = {
   switch_server: "Switch server",
 
   sessions_offline: "Disconnected. Reconnecting…",
-  sessions_more: "More options",
+  drawer_account_menu: "Account menu",
   sessions_clear_search: "Clear search",
   sessions_expand: "Expand",
   sessions_collapse: "Collapse",
@@ -90,7 +90,7 @@ export const appEn: AppCatalog = {
   link_open_confirm: "Open",
 
   // Tab bar and app settings (#178; the other settings categories are #181)
-  tabs_sessions: "Sessions",
+  drawer_open: "Open session list",
   tabs_settings: "Settings",
   settings_title: "Settings",
   settings_glass: "Glass effect",

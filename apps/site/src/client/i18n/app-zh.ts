@@ -62,7 +62,7 @@ export const appZh = {
 
   // 会话列表（#124）：分类的名字、空白页、状态的说法用网页目录里的（sidebar_*、session_list_*、status_*）
   sessions_offline: "连接已断开，正在重连…",
-  sessions_more: "更多选项",
+  drawer_account_menu: "账户菜单",
   sessions_clear_search: "清除搜索",
   sessions_expand: "展开",
   sessions_collapse: "收起",
@@ -97,7 +97,7 @@ export const appZh = {
   link_open_confirm: "打开",
 
   // 底部标签栏和 App 的设置（#178；设置的其余分类是 #181）
-  tabs_sessions: "会话",
+  drawer_open: "打开会话列表",
   tabs_settings: "设置",
   settings_title: "设置",
   settings_glass: "玻璃效果",

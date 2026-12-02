@@ -33,6 +33,7 @@ const SHARED = [
   "error.",
   "status.",
   "sidebar.",
+  "account.",
   "sessionList.",
   "session.",
   "group.",

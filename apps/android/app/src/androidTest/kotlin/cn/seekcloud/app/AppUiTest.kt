@@ -41,6 +41,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cn.seekcloud.app.settings.AppPreferences
 import cn.seekcloud.app.ui.GLASS_TAB_BAR_TAG
+import cn.seekcloud.app.ui.SIDEBAR_TAG
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -163,9 +164,10 @@ class AppUiTest {
         node.performClick()
     }
 
-    /** 会话列表右上角的"更多选项"里的一项。 */
+    /** 侧栏底部账户菜单里的一项（设置、换服务器、退出登录）。 */
     private fun menu(text: String) {
-        rule.onNode(hasContentDescription(s(R.string.sessions_more))).performClick()
+        waitForList()
+        rule.onNode(hasContentDescription(s(R.string.drawer_account_menu)) and hasClickAction()).performClick()
         waitFor(text)
         tap(text)
     }
@@ -210,10 +212,18 @@ class AppUiTest {
         waitForList()
     }
 
-    /** 登录以后进会话列表：等顶栏的"搜索会话"出来（别的测试可能已经在这台假主站上发起过会话，不看列表是不是空的）。 */
+    /**
+     * 打开侧栏里的会话列表（#221：登录以后是新会话页，列表在侧栏里）：手机上点左上角的按钮，宽屏时侧栏一直在。
+     * 等侧栏顶上的"搜索会话"出来（别的测试可能已经在这台假主站上发起过会话，不看列表是不是空的）。
+     */
     private fun waitForList() = explain("waitForList") {
-        val search = s(R.string.sidebar_search)
-        rule.waitUntil(20_000) { rule.onAllNodes(hasContentDescription(search)).fetchSemanticsNodes().isNotEmpty() }
+        val search = hasContentDescription(s(R.string.sidebar_search))
+        val opener = hasContentDescription(s(R.string.drawer_open)) and hasClickAction()
+        rule.waitUntil(20_000) {
+            rule.onAllNodes(search).fetchSemanticsNodes().isNotEmpty() || rule.onAllNodes(opener).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodes(search).fetchSemanticsNodes().isEmpty()) rule.onNode(opener).performClick()
+        rule.waitUntil(20_000) { rule.onAllNodes(search).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
     }
 
@@ -281,10 +291,10 @@ class AppUiTest {
         val text = "New from the app ${System.nanoTime()}"
         type(text)
         tap(s(R.string.new_session_submit))
-        // 发起以后直接进会话页：Agent 回复了（假主站默认回"收到。"）；返回列表，新会话在列表里
+        // 发起以后直接进会话页：Agent 回复了（假主站默认回"收到。"）；打开侧栏，新会话在列表里，那一行高亮
         waitFor(REPLY)
-        rule.onNode(hasContentDescription(s(R.string.common_back)) and hasClickAction()).performClick()
         waitForList()
+        rule.onNode(hasText(text) and isSelected()).assertExists()
         waitFor(text)
     }
 
@@ -454,8 +464,8 @@ class AppUiTest {
         launch()
         connect(siteB)
         signIn()
-        // 会话多到排进底栏下面，底栏才有内容可以折射（文字、未读的蓝点）
-        val samples = (1..16).map { startSession(siteB, "Glass sample $it") }
+        // 登录以后是新会话页（#221），底栏浮在它上面；先收起侧栏
+        openNewSession()
         waitForSamples()
         shell("mkdir -p $SCREENS")
         try {
@@ -506,33 +516,26 @@ class AppUiTest {
             }
         } finally {
             shell("cmd uimode night no")
-            // 删掉这些会话：假主站是几个测试共用的，列表太长时别的测试新发起的会话会排到屏幕外面
-            val token = appToken(siteB)
-            for (id in samples) {
-                val request = Request.Builder().url("$siteB/api/sessions/$id/delete").header("Authorization", "Bearer $token")
-                    .post("{}".toRequestBody(JSON)).build()
-                OkHttpClient().newCall(request).execute().close()
-            }
         }
     }
 
-    /** 等列表排满一屏（列表只画看得到的行，所以按行数等，不按哪一个）。 */
+    /** 等新会话页画好（底栏浮在它上面）。 */
     private fun waitForSamples() = explain("waitForSamples") {
-        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Glass sample", substring = true)).fetchSemanticsNodes().size >= 10 }
+        waitFor(s(R.string.new_session_placeholder))
         rule.waitForIdle()
     }
 
     private fun prefs() = context.getSharedPreferences(AppPreferences.FILE, Context.MODE_PRIVATE)
 
     /**
-     * 一边录屏一边模拟手指操作底栏（#178）：按住第一项、慢慢拖到第三项再拖回第二项、松手，然后点一下第一项。
+     * 一边录屏一边模拟手指操作底栏（#178）：按住第一项、慢慢拖到第二项、拖回一半再拖回第二项、松手，然后点一下第一项。
      * 测试里的动画只在测试时钟往前走时才动，所以录的时候关掉自动走，自己一帧一帧往前推（每帧之间真的等 16 毫秒），
      * 录下来接近真实的速度。手指的事件经 UiAutomation 直接发给系统，和真的触摸一样。
      */
     private fun recordPress(file: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val bar = rule.onNode(hasTestTag(GLASS_TAB_BAR_TAG)).fetchSemanticsNode().boundsInWindow
-        val count = 3
+        val count = 2
         val inset = 4 * context.resources.displayMetrics.density
         val y = bar.center.y
         fun x(index: Float) = bar.left + inset + (bar.width - 2 * inset) * (index + 0.5f) / count
@@ -567,10 +570,12 @@ class AppUiTest {
             // 按住第一项：透镜鼓起来
             touch(MotionEvent.ACTION_DOWN, x(0f))
             frames(45)
-            // 慢慢拖到第三项，停一下，再拖回第二项
-            drag(0f, 2f, 40)
+            // 慢慢拖到第二项，停一下，拖回一半再拖到第二项
+            drag(0f, 1f, 40)
             frames(30)
-            drag(2f, 1f, 20)
+            drag(1f, 0.5f, 15)
+            frames(15)
+            drag(0.5f, 1f, 15)
             frames(30)
             // 松手：落到第二项再缩回去
             touch(MotionEvent.ACTION_UP, x(1f))
@@ -775,7 +780,7 @@ class AppUiTest {
         connect(siteA)
         signIn()
         scenario?.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
-        // 横过来以后够宽：左边列表（底栏在列表那一栏的底部），右边新会话页
+        // 横过来以后够宽：侧栏常驻在左边，右边新会话页（底栏在右边那一栏的底部）
         waitFor(s(R.string.new_session_placeholder))
         waitForList()
         scenario?.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
@@ -792,8 +797,15 @@ class AppUiTest {
         }
     }
 
+    /** 去新会话页：侧栏开着时点侧栏里的"新会话"，不然点底栏的。 */
     private fun openNewSession() = explain("tap new session") {
-        rule.onNode(hasContentDescription(s(R.string.sidebar_new_session)) and hasClickAction()).performClick()
+        val inSidebar = hasText(s(R.string.sidebar_new_session)) and hasClickAction() and hasAnyAncestor(hasTestTag(SIDEBAR_TAG))
+        if (rule.onAllNodes(inSidebar).fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNode(inSidebar).performClick()
+        } else {
+            rule.onNode(hasContentDescription(s(R.string.sidebar_new_session)) and hasClickAction()).performClick()
+        }
+        rule.waitForIdle()
     }
 
     @Test

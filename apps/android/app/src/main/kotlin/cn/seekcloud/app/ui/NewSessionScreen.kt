@@ -104,6 +104,8 @@ fun NewSessionRoute(
     onOpen: (SessionSummary) -> Unit,
     onCreated: (SessionSummary) -> Unit,
     onBack: (() -> Unit)?,
+    /** 打开侧栏（#221）：手机上左上角是这个按钮；宽屏时侧栏常驻，为 null。 */
+    onSidebar: (() -> Unit)? = null,
     bottomInset: Dp = 0.dp,
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -128,6 +130,7 @@ fun NewSessionRoute(
         onModel = viewModel::setModel,
         onSubmit = viewModel::create,
         onBack = onBack,
+        onSidebar = onSidebar,
         bottomInset = bottomInset,
     )
 }
@@ -146,6 +149,7 @@ fun NewSessionScreen(
     onModel: (String, String) -> Unit,
     onSubmit: () -> Unit,
     onBack: (() -> Unit)?,
+    onSidebar: (() -> Unit)? = null,
     nickname: String? = null,
     waiting: List<SessionSummary> = emptyList(),
     onOpen: (SessionSummary) -> Unit = {},
@@ -162,8 +166,10 @@ fun NewSessionScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.sidebar_new_session)) },
                 navigationIcon = {
-                    // 宽屏时新会话页一直在右边，没有返回
-                    if (onBack != null) {
+                    // 手机上是打开侧栏的按钮（#221）；宽屏时侧栏常驻，新会话页一直在右边，没有返回
+                    if (onSidebar != null) {
+                        SidebarButton(onSidebar)
+                    } else if (onBack != null) {
                         IconButton(onClick = onBack, enabled = !ui.busy) {
                             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.common_back))
                         }
@@ -698,5 +704,13 @@ private fun SheetRow(text: String, selected: Boolean, sub: String? = null, onCli
         if (selected) {
             Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
+    }
+}
+
+/** 左上角打开侧栏的按钮（#221，照 Claude 的 App）。 */
+@Composable
+internal fun SidebarButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_menu), contentDescription = stringResource(R.string.drawer_open))
     }
 }

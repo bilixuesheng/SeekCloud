@@ -206,7 +206,7 @@ private fun OpenOnPage(session: SessionSummary, onPage: (MenuPage) -> Unit) {
 }
 
 @Composable
-private fun pullRequestText(pr: PullRequestRef): String {
+internal fun pullRequestText(pr: PullRequestRef): String {
     val state = stringResource(
         when (pr.state) {
             "draft" -> R.string.pr_draft
