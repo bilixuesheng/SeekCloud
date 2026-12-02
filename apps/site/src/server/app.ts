@@ -223,6 +223,7 @@ export function createApp(deps: AppDeps) {
         },
   );
   registerMaintenance(deps, "让闲置的沙箱休眠", () => sessions.sleepIdle());
+  registerMaintenance(deps, "回收休眠太久的沙箱", () => sessions.reclaimIdle());
   app.route("/api/account", accountRoutes(deps));
   app.route("/api/auth", deps.identity.routes);
   app.route("/api/github", githubRoutes(deps, sessions));

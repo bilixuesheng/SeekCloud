@@ -236,6 +236,7 @@ describe("宿主机到主站的连接", () => {
         calls.push(`prepare ${sessionId} ${aiLabels.commitTrailer}`);
         if (sessionId === "slow") await slow;
         if (sessionId === "broken") throw new Error("docker 说：镜像拉不下来（内部地址 10.0.0.1）");
+        return "created";
       },
       async setAiLabels(sessionId, aiLabels) {
         calls.push(`labels ${sessionId} ${aiLabels.commitTrailer}`);
@@ -323,6 +324,7 @@ describe("宿主机到主站的连接", () => {
           githubToken: ref.sessions?.get(sessionId)?.githubToken,
         });
         if (sessionId === "bad") throw new CloneError("克隆 acme/app：fatal: repository not found");
+        return "created";
       },
       async setAiLabels() {},
       async destroy() {},
@@ -389,7 +391,9 @@ describe("宿主机到主站的连接", () => {
   it("准备沙箱带着 Agent 的会话文件：沙箱好了以后交给 Agent 放回去；放不回去也照样回沙箱好了", async () => {
     const restored: string[] = [];
     const sandboxes: SandboxHost = {
-      async prepare() {},
+      async prepare() {
+        return "created" as const;
+      },
       async setAiLabels() {},
       async destroy() {},
       async stop() {},
@@ -443,7 +447,9 @@ describe("宿主机到主站的连接", () => {
     const sandboxes: SandboxHost = {
       async prepare(sessionId) {
         calls.push(`prepare ${sessionId}`);
+        const start = running ? "running" : "started";
         running = true;
+        return start;
       },
       async setAiLabels() {},
       async destroy() {},
@@ -468,6 +474,9 @@ describe("宿主机到主站的连接", () => {
       async busy() {
         if (jobs instanceof Error) throw jobs;
         return jobs;
+      },
+      sandboxStarted(sessionId, start) {
+        calls.push(`started ${sessionId} ${start}`);
       },
     };
     const { site, sessions } = await setup(sandboxes, agents);
@@ -494,6 +503,8 @@ describe("宿主机到主站的连接", () => {
     prepare();
     await site.until(() => site.events().length === 3);
     expect(sessions.get("s1")?.sessionToken).toBe(first);
+    // 沙箱一直开着：不用告诉 Agent 什么
+    expect(calls.filter((c) => c.startsWith("started"))).toEqual([]);
 
     // 读不出来：当作还在忙
     jobs = new Error("node 不在");
@@ -521,6 +532,8 @@ describe("宿主机到主站的连接", () => {
     expect(site.events()[6]?.event).toEqual({ type: "sandbox.ready", sessionId: "s1" });
     expect(sessions.get("s1")?.sessionToken).toMatch(/^[\w-]{43}$/);
     expect(sessions.get("s1")?.sessionToken).not.toBe(first);
+    // 下一个回合要告诉 Agent 沙箱休眠过
+    expect(calls.filter((c) => c.startsWith("started"))).toEqual(["started s1 started"]);
   });
 
   it("有 Agent 时：开始回合交给它（带上是不是第一个回合），插话、停止也转过去；删除沙箱时先断开它", async () => {

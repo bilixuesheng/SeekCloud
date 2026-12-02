@@ -88,7 +88,7 @@ export function handleCommands(deps: {
           async () => {
             const git = deps.git;
             if (git && command.repos.length > 0) await waitForToken(sessionId);
-            await sandboxes.prepare(
+            const start = await sandboxes.prepare(
               sessionId,
               aiLabels,
               git && {
@@ -96,6 +96,8 @@ export function handleCommands(deps: {
                 setup: { sessionToken, committer: command.committer, repos: command.repos },
               },
             );
+            // 休眠过、回收过：下一个回合告诉 Agent 进程停了、哪些文件没了（#32）
+            if (start !== "running") deps.agents?.sandboxStarted?.(sessionId, start);
             // 沙箱被回收过：放回 Agent 的会话文件。放不回去不挡着，开始回合时接不上会话再报
             if (command.agentArchive && deps.agents?.restore) {
               await deps.agents

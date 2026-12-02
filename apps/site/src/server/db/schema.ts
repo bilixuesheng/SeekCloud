@@ -245,8 +245,11 @@ export const sessions = pgTable(
     statusSince: timestamp("status_since", { withTimezone: true }),
     // 发出"休眠沙箱"、还没等到宿主机回话（#32）。这期间管理员发消息，照唤醒的路子走（先准备沙箱）。
     sleepRequestedAt: timestamp("sleep_requested_at", { withTimezone: true }),
-    // 沙箱停好（休眠）的时间（#32）：回收文件按它算。
+    // 沙箱停好（休眠）的时间（#32）：回收文件按它算。会话失败以后闲置的沙箱也休眠，状态照旧是失败。
     sleptAt: timestamp("slept_at", { withTimezone: true }),
+    // 沙箱连同文件删掉了的时间（#32）：休眠太久、宿主机磁盘不够了回收，或者归档。再发消息时从会话分支重建。
+    // 沙箱再开起来（宿主机回"沙箱好了"）时和 slept_at 一起清空。
+    reclaimedAt: timestamp("reclaimed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },

@@ -354,11 +354,14 @@ describe.skipIf(!enabled)("在沙箱里跑一个回合", { timeout: 300_000 }, (
       committer,
     });
     sessions.setGitHubToken(repoSession, "ghu_user");
-    await sandboxes.prepare(
+    const start = await sandboxes.prepare(
       repoSession,
       { signature: true, commitTrailer: true },
       { git, setup: { sessionToken, committer, repos: [repo] } },
     );
+    expect(start).toBe("created");
+    // 和 site-link/commands.ts 一样：重建过的告诉 Agent（#32）
+    agents.sandboxStarted(repoSession, "created");
     await agents.restore(repoSession, archive.data);
 
     model.script = [
@@ -393,6 +396,9 @@ describe.skipIf(!enabled)("在沙箱里跑一个回合", { timeout: 300_000 }, (
     // 接着原来的会话：发给模型的对话里有上一回合的消息
     const last = model.requests.filter((r) => r.path.endsWith("/v1/messages")).at(-1);
     expect(JSON.stringify(last?.body)).toContain("加一个文件并推送");
+    // 管理员的消息前面有沙箱重建过的说明（#32）
+    expect(JSON.stringify(last?.body)).toContain("<seekcloud-notice>");
+    expect(JSON.stringify(last?.body)).toContain("has been rebuilt");
     // 工作区接着远端的会话分支：上一回合的提交和补提交的草稿都在
     const result = mine().find((e) => e.type === "tool.result") as AgentEvent & {
       type: "tool.result";

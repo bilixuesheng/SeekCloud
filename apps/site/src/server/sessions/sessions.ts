@@ -18,7 +18,19 @@ import type {
   ThinkingEffort,
 } from "@seekcloud/protocol";
 import { fitEffort, MAX_PUSH_FOLLOW_UPS, modelRef, parseModelRef } from "@seekcloud/protocol";
-import { and, asc, desc, eq, gt, inArray, isNotNull, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { AppDeps } from "../app";
 import type { Database, Tx } from "../db/client";
 import {
@@ -49,6 +61,14 @@ export const EVENT_PAGE = 500;
 
 /** 发出"休眠沙箱"以后等宿主机回话的最长时间（#32）：过了就当作这次没停，重新计时。 */
 export const SLEEP_ANSWER_MS = 2 * 60_000;
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** 宿主机磁盘用量超过这个比例时，不等休眠满天数，先回收它上面休眠最久的沙箱（#32、ADR 0005）。 */
+export const DISK_PRESSURE = 0.8;
+
+/** 因为磁盘回收了一个沙箱以后，至少等这么久以后收到的用量报告（宿主机每 30 秒报一次）才再看要不要接着回收。 */
+export const DISK_SETTLE_MS = 30_000;
 
 /** 会话列表最多给这么多个最近有动静的会话；置顶的不受这个数限制。 */
 const LIST_LIMIT = 200;
@@ -151,6 +171,8 @@ export class Sessions {
   readonly sidebar: Sidebar;
   /** 后台还没做完的"等你输入"判断（#judgeLater）。 */
   readonly #judging = new Set<Promise<void>>();
+  /** 每台宿主机上一次因为磁盘不够回收沙箱的时间（#32）。 */
+  readonly #diskReclaims = new Map<string, number>();
 
   /** 平台自己发起的模型调用（platform-call.ts）：不给就只用规则。 */
   readonly #waitingCheck: WaitingCheck | undefined;
@@ -571,7 +593,14 @@ export class Sessions {
       // 归档的会话收在列表最下面的一组里，不再留在置顶和分组里
       await tx
         .update(sessions)
-        .set({ pinnedAt: null, groupId: null, sortKey: naturalKey })
+        .set({
+          pinnedAt: null,
+          groupId: null,
+          sortKey: naturalKey,
+          // 沙箱跟着删掉（下面的 destroy_sandbox）：取消归档以后再发消息时从会话分支重建
+          sleepRequestedAt: null,
+          reclaimedAt: this.#deps.clock.now(),
+        })
         .where(eq(sessions.id, session.id));
       return { session, changed: true };
     });
@@ -1189,16 +1218,27 @@ export class Sessions {
     return queued;
   }
 
-  /** 唤醒：会话回到排队中去重新准备沙箱（休眠的启动原来的沙箱，回收过的重建）。 */
+  /**
+   * 唤醒：会话回到排队中去重新准备沙箱（休眠的启动原来的沙箱，回收过的重建）。休眠、回收的记录清掉：
+   * 准备沙箱失败时沙箱可能已经开起来了，会话失败以后照常闲置满时长再休眠。
+   */
   async #wake(tx: Tx, session: SessionRow): Promise<void> {
-    if (session.sleepRequestedAt !== null) {
-      await tx.update(sessions).set({ sleepRequestedAt: null }).where(eq(sessions.id, session.id));
+    if (
+      session.sleepRequestedAt !== null ||
+      session.sleptAt !== null ||
+      session.reclaimedAt !== null
+    ) {
+      await tx
+        .update(sessions)
+        .set({ sleepRequestedAt: null, sleptAt: null, reclaimedAt: null })
+        .where(eq(sessions.id, session.id));
     }
     await this.#setStatus(tx, session.id, null, { status: "queued", detail: null });
   }
 
   /**
-   * 宿主机停好了沙箱（#32）。会话还在等待回复：记成休眠，附加说明（等你输入、已完成）照旧保留。
+   * 宿主机停好了沙箱（#32）。会话还在等待回复：记成休眠，附加说明（等你输入、已完成）照旧保留；
+   * 会话失败了：状态照旧，只记下沙箱休眠的时间（回收按它算）。
    * 这期间管理员发了消息（已经唤醒）：宿主机接下来会按准备沙箱再启动，这里什么也不做。
    */
   async #sandboxSlept(tx: Tx, session: SessionRow): Promise<void> {
@@ -1224,9 +1264,12 @@ export class Sessions {
   }
 
   /**
-   * 让闲置的沙箱休眠（#32，定期任务每分钟跑一次）：会话等待回复满设置里的时长（默认 5 分钟），发"休眠沙箱"。
-   * 宿主机回 slept 记成休眠，回 busy（还有后台命令）过一个闲置时长再试；过了 SLEEP_ANSWER_MS 还没回话
-   * （宿主机断线了、版本太旧不认识这个命令）就当作这次没停，重新计时。
+   * 让闲置的沙箱休眠（#32，定期任务每分钟跑一次）：会话等待回复（或者失败了）满设置里的时长（默认 5 分钟），
+   * 发"休眠沙箱"。宿主机回 slept 记成休眠，回 busy（还有后台命令）过一个闲置时长再试；过了 SLEEP_ANSWER_MS
+   * 还没回话（宿主机断线了、版本太旧不认识这个命令）就当作这次没停，重新计时。
+   *
+   * 命令在锁着会话这一行的事务里发：管理员同时发了消息时，唤醒的事务等这边提交了才往下走，
+   * 宿主机一定先收到休眠、后收到准备沙箱（它按顺序先停后启）。
    */
   async sleepIdle(): Promise<void> {
     const now = this.#deps.clock.now();
@@ -1239,9 +1282,14 @@ export class Sessions {
         sleepRequestedAt: sessions.sleepRequestedAt,
       })
       .from(sessions)
-      .where(eq(sessions.status, "waiting"));
+      .where(
+        and(
+          inArray(sessions.status, ["waiting", "failed"]),
+          isNull(sessions.sleptAt),
+          isNull(sessions.reclaimedAt),
+        ),
+      );
     const idleMs = new Map<string, number>();
-    const commands: HostCommand[] = [];
     for (const row of rows) {
       if (row.sleepRequestedAt) {
         if (now.getTime() - row.sleepRequestedAt.getTime() < SLEEP_ANSWER_MS) continue;
@@ -1259,26 +1307,122 @@ export class Sessions {
       }
       const since = (row.statusSince ?? row.updatedAt).getTime();
       if (now.getTime() - since < limit) continue;
-      const sent = await this.#deps.db.transaction(async (tx) => {
+      await this.#deps.db.transaction(async (tx) => {
         const [current] = await tx
           .select()
           .from(sessions)
           .where(eq(sessions.id, row.id))
           .for("update");
         // 加锁以后再核对一遍：这期间管理员可能发了消息
-        if (current?.status !== "waiting" || current.sleepRequestedAt !== null) return false;
         if (
-          now.getTime() - (current.statusSince ?? current.updatedAt).getTime() <
-          (limit as number)
+          !current ||
+          (current.status !== "waiting" && current.status !== "failed") ||
+          current.sleepRequestedAt !== null ||
+          current.sleptAt !== null ||
+          current.reclaimedAt !== null ||
+          now.getTime() - (current.statusSince ?? current.updatedAt).getTime() < (limit as number)
         ) {
-          return false;
+          return;
         }
         await tx.update(sessions).set({ sleepRequestedAt: now }).where(eq(sessions.id, row.id));
-        return true;
+        this.#send({ type: "sleep_sandbox", sessionId: row.id });
       });
-      if (sent) commands.push({ type: "sleep_sandbox", sessionId: row.id });
     }
-    for (const command of commands) this.#send(command);
+  }
+
+  /**
+   * 回收休眠的沙箱（#32，定期任务每分钟跑一次）：删掉沙箱和它的文件。代码在回合结束时已经提交、推到会话分支，
+   * 再发消息时宿主机从会话分支重新克隆、放回对话记录，并告诉 Agent 沙箱重建过。
+   * - 休眠满设置里的天数（sandbox_reclaim_days，默认 7 天）的都回收；
+   * - 宿主机磁盘用量超过 DISK_PRESSURE：不等满天数，先回收这台宿主机上休眠最久的。一次一个，
+   *   等宿主机报上来回收以后的用量（DISK_SETTLE_MS 以后收到的报告）再看要不要接着回收。
+   *
+   * 最近一次推送失败的不回收（#reclaim）：没推上去的提交只在沙箱里，删了就没了。
+   */
+  async reclaimIdle(): Promise<void> {
+    const now = this.#deps.clock.now();
+    const rows = await this.#deps.db
+      .select({
+        id: sessions.id,
+        userId: sessions.userId,
+        hostId: sessions.hostId,
+        sleptAt: sessions.sleptAt,
+      })
+      .from(sessions)
+      .where(
+        and(
+          inArray(sessions.status, ["dormant", "failed"]),
+          isNotNull(sessions.sleptAt),
+          isNull(sessions.reclaimedAt),
+        ),
+      )
+      .orderBy(asc(sessions.sleptAt));
+    const keepMs = new Map<string, number>();
+    const reclaimed = new Set<string>();
+    for (const row of rows) {
+      let limit = keepMs.get(row.userId);
+      if (limit === undefined) {
+        limit =
+          (await readSetting(this.#deps, "sandbox_reclaim_days", { userId: row.userId })) * DAY_MS;
+        keepMs.set(row.userId, limit);
+      }
+      if (now.getTime() - (row.sleptAt as Date).getTime() < limit) continue;
+      if (await this.#reclaim(row.id)) reclaimed.add(row.id);
+    }
+    for (const disk of this.#deps.host?.diskUsage?.() ?? []) {
+      if (disk.used <= DISK_PRESSURE) continue;
+      const last = this.#diskReclaims.get(disk.hostId);
+      if (last !== undefined && disk.reportedAt.getTime() < last + DISK_SETTLE_MS) continue;
+      for (const row of rows) {
+        if (row.hostId !== disk.hostId || reclaimed.has(row.id)) continue;
+        if (await this.#reclaim(row.id)) {
+          reclaimed.add(row.id);
+          this.#diskReclaims.set(disk.hostId, now.getTime());
+          break;
+        }
+      }
+    }
+  }
+
+  /**
+   * 回收一个休眠的沙箱：在锁着会话这一行的事务里记下、发"删除沙箱"（和唤醒的先后见 sleepIdle）。
+   * 最近一次回合结束时有仓库没推上去（推送失败、跟进也没解决）的不回收，返回 false。
+   */
+  #reclaim(sessionId: string): Promise<boolean> {
+    return this.#deps.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(sessions)
+        .where(eq(sessions.id, sessionId))
+        .for("update");
+      if (
+        !current ||
+        (current.status !== "dormant" && current.status !== "failed") ||
+        current.sleptAt === null ||
+        current.reclaimedAt !== null
+      ) {
+        return false;
+      }
+      const [last] = await tx
+        .select({ body: sessionEvents.body })
+        .from(sessionEvents)
+        .where(
+          and(
+            eq(sessionEvents.sessionId, sessionId),
+            sql`${sessionEvents.body}->>'type' = 'workspace'`,
+          ),
+        )
+        .orderBy(desc(sessionEvents.seq))
+        .limit(1);
+      const workspace = last?.body as Extract<SessionEventBody, { type: "workspace" }> | undefined;
+      if (workspace?.repos.some((repo) => repo.push === "failed")) return false;
+      await tx
+        .update(sessions)
+        .set({ reclaimedAt: this.#deps.clock.now() })
+        .where(eq(sessions.id, sessionId));
+      this.#send({ type: "destroy_sandbox", sessionId });
+      return true;
+    });
   }
 
   async #sandboxFailed(tx: Tx, session: SessionRow, error: SafeError): Promise<void> {

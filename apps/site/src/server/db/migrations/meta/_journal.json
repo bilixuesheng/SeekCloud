@@ -169,6 +169,13 @@
       "when": 1796198167215,
       "tag": "0023_sandbox-sleep",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796199413905,
+      "tag": "0024_sandbox-reclaim",
+      "breakpoints": true
     }
   ]
 }

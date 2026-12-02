@@ -191,6 +191,18 @@
         ],
         "description": "会话等待回复多久以后让沙箱休眠（停下，文件留着，再发消息时接着用）。可选：5、10、15、30、60 分钟"
       },
+      "SandboxReclaim": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "description": "沙箱休眠多久以后回收（删掉沙箱和它的文件；再发消息时从会话分支重建）。可选：1、3、7、14、30 天"
+      },
       "ProxyHopsView": {
         "allOf": [
           {
@@ -3745,6 +3757,169 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SandboxIdle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "不支持这个时长",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "没有登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "这项设置不能修改（主干里不会出现）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/sandbox-reclaim": {
+      "get": {
+        "summary": "沙箱休眠多久以后回收",
+        "responses": {
+          "200": {
+            "description": "没改过时是 7 天",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxReclaim"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "没有登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "修改沙箱休眠多久以后回收",
+        "description": "已经在休眠的沙箱也按新的时长算。宿主机磁盘超过 80% 时不等满这个时长，先回收休眠最久的。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxReclaim"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "改好以后的值",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxReclaim"
                 }
               }
             }
