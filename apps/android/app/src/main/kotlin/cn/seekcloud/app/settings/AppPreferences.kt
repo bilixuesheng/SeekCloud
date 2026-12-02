@@ -12,7 +12,7 @@ enum class ThemeMode { System, Light, Dark }
 
 /**
  * 这台设备上 App 自己的设置（不随主站，#178、#181）：外观、玻璃效果用哪一版。改了马上生效，不用重启 App。
- * 玻璃效果默认用哪一版等用户在手机上看过两版以后再定（#178 的 2026-11-22 评论），先用彩色折射。
+ * 玻璃效果默认用纯玻璃（用户 2026-12-02 看了两版按住时的录屏定的：没有色散的更好看），彩色折射在设置里能换。
  */
 class AppPreferences(private val store: KeyValueStore) {
     private val _theme = MutableStateFlow(store.get(THEME)?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } } ?: ThemeMode.System)
@@ -23,7 +23,7 @@ class AppPreferences(private val store: KeyValueStore) {
         _theme.value = mode
     }
 
-    private val _glass = MutableStateFlow(store.get(GLASS)?.let { name -> GlassStyle.entries.firstOrNull { it.name == name } } ?: GlassStyle.Colorful)
+    private val _glass = MutableStateFlow(store.get(GLASS)?.let { name -> GlassStyle.entries.firstOrNull { it.name == name } } ?: GlassStyle.Plain)
     val glass: StateFlow<GlassStyle> = _glass.asStateFlow()
 
     fun setGlass(style: GlassStyle) {

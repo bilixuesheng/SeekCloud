@@ -287,16 +287,17 @@ private fun AppearanceSection(
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp),
     )
     Column(Modifier.selectableGroup()) {
-        OptionRow(
-            title = stringResource(R.string.settings_glass_colorful),
-            hint = stringResource(R.string.settings_glass_colorful_hint),
-            selected = glass == GlassStyle.Colorful,
-        ) { onGlass(GlassStyle.Colorful) }
+        // 纯玻璃是默认的，排在前面
         OptionRow(
             title = stringResource(R.string.settings_glass_plain),
             hint = stringResource(R.string.settings_glass_plain_hint),
             selected = glass == GlassStyle.Plain,
         ) { onGlass(GlassStyle.Plain) }
+        OptionRow(
+            title = stringResource(R.string.settings_glass_colorful),
+            hint = stringResource(R.string.settings_glass_colorful_hint),
+            selected = glass == GlassStyle.Colorful,
+        ) { onGlass(GlassStyle.Colorful) }
     }
     if (render != GlassRender.Liquid) Hint(stringResource(R.string.settings_glass_frosted))
     Hint(stringResource(R.string.settings_appearance_hint))
