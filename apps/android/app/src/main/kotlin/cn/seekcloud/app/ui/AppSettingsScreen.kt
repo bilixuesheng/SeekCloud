@@ -86,8 +86,23 @@ import cn.seekcloud.app.settings.SiteSetting
 import cn.seekcloud.app.settings.SiteSettingsUi
 import cn.seekcloud.app.settings.ThemeMode
 
-/** 设置里的几页：分类列表，和点进去的每一类。 */
-enum class SettingsPage { Home, General, Account, Models, GitHub, Data, Sessions, About }
+/** 设置里的几页：分类列表，点进去的每一类，和"模型"里再点进去的添加提供方、添加模型。 */
+enum class SettingsPage(val parent: SettingsPage?) {
+    Home(null),
+    General(Home),
+    Account(Home),
+    Models(Home),
+    AddProvider(Models),
+    AddModels(AddProvider),
+    GitHub(Home),
+    Data(Home),
+    Sessions(Home),
+    About(Home),
+    ;
+
+    /** 第几层（分类列表是 0）：进更深的一层从右边滑进来，回去往右边滑出去。 */
+    val depth: Int get() = parent?.let { it.depth + 1 } ?: 0
+}
 
 /**
  * 底栏的"设置"（#181，照网页的设置窗口分类）：先是分类列表，点进去是每一类。主站的设置每次进来、从别处回到 App 时
@@ -133,6 +148,7 @@ fun SettingsRoute(
     }
     val githubDataUi by githubData.ui.collectAsStateWithLifecycle()
     val modelsUi by models.ui.collectAsStateWithLifecycle()
+    val addForm by models.add.collectAsStateWithLifecycle()
     LaunchedEffect(models) {
         models.messages.collect { message ->
             val text = when (message) {
@@ -160,7 +176,15 @@ fun SettingsRoute(
             else -> Unit
         }
     }
-    if (page != SettingsPage.Home) BackHandler { page = SettingsPage.Home }
+    // 添加提供方的表单没了（加好了、进程被系统回收过）时回到"模型"
+    LaunchedEffect(page, addForm == null) {
+        if (addForm == null && (page == SettingsPage.AddProvider || page == SettingsPage.AddModels)) page = SettingsPage.Models
+    }
+    val goBack = {
+        if (page == SettingsPage.AddProvider) models.closeAdd()
+        page = page.parent ?: SettingsPage.Home
+    }
+    if (page != SettingsPage.Home) BackHandler(onBack = goBack)
     val animationsOff = rememberAnimationsOff()
     AnimatedContent(
         targetState = page,
@@ -169,14 +193,14 @@ fun SettingsRoute(
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
                 // 进去从右边滑进来，回来往右边滑出去
-                val forward = targetState != SettingsPage.Home
+                val forward = targetState.depth > initialState.depth
                 (slideInHorizontally(tween(260)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(200))) togetherWith
                     (slideOutHorizontally(tween(260)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
             }
         },
         label = "settings-page",
     ) { current ->
-        val back = { page = SettingsPage.Home }
+        val back = goBack
         when (current) {
             SettingsPage.Home -> SettingsHome(
                 server = server,
@@ -198,7 +222,16 @@ fun SettingsRoute(
                 AccountSettings(accountUi, account, onSignOut)
             }
             SettingsPage.Models -> SettingsSubpage(stringResource(R.string.settings_section_model), back, snackbar, bottomInset) {
-                ModelsSettingsPage(server.origin, modelsUi, models)
+                ModelsSettingsPage(server.origin, modelsUi, models) {
+                    models.openAdd()
+                    page = SettingsPage.AddProvider
+                }
+            }
+            SettingsPage.AddProvider -> SettingsSubpage(stringResource(R.string.models_add_provider), back, snackbar, bottomInset) {
+                addForm?.let { form -> AddProviderPage(form, models) { page = SettingsPage.AddModels } }
+            }
+            SettingsPage.AddModels -> SettingsSubpage(stringResource(R.string.models_add_model), back, snackbar, bottomInset) {
+                addForm?.let { form -> AddModelsPage(form, models) { page = SettingsPage.AddProvider } }
             }
             SettingsPage.GitHub -> SettingsSubpage(stringResource(R.string.settings_section_github), back, snackbar, bottomInset) {
                 GitHubSettingsPage(server.origin, githubDataUi, githubData)

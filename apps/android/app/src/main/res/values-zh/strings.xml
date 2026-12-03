@@ -84,7 +84,8 @@
     <string name="settings_glass_frosted">此设备显示为毛玻璃（安卓 13 以下、省电模式或画面跟不上时），两版看起来一样。</string>
     <string name="settings_server">服务器</string>
     <string name="settings_web">在网页上打开设置</string>
-    <string name="settings_web_hint">账户、GitHub、模型等设置暂时在网页上修改。</string>
+    <string name="settings_web_hint">模型列表、模型选项和通行密钥等设置暂时在网页上修改。</string>
+    <string name="settings_models_web_hint">添加、移除和调整模型，修改模型选项，暂时在网页上进行。</string>
     <string name="settings_appearance_hint">外观和玻璃效果只对这台设备上的 App 生效。</string>
     <string name="settings_app">App</string>
     <string name="settings_about">关于</string>

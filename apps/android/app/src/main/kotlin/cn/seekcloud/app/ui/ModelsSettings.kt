@@ -14,7 +14,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -23,11 +25,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,11 +42,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import cn.seekcloud.app.R
+import cn.seekcloud.app.settings.DeleteConfirm
 import cn.seekcloud.app.settings.ModelProvider
 import cn.seekcloud.app.settings.ModelsUi
 import cn.seekcloud.app.settings.ModelsViewModel
 import cn.seekcloud.app.settings.PlatformCandidate
 import cn.seekcloud.app.settings.ProviderModel
+import cn.seekcloud.app.settings.shortTokens
 import java.time.Instant
 
 /** 每个提供方的卡片上直接列几个模型，多的写"还有 N 个"（照网页）。 */
@@ -49,10 +56,11 @@ private const val SHOWN_MODELS = 4
 
 /**
  * 设置里的"模型"（#181，照网页的设置页、照 dsh 的"设置 → 模型"）：平台调用的模型；每个提供方的 key（只写不读，
- * 显示脱敏预览和环境变量的检测）、启用停用、模型和能力。添加提供方、改模型列表和模型选项在网页上做。
+ * 显示脱敏预览和环境变量的检测）、启用停用、删除、模型和能力；添加提供方另开一页（[onAddProvider]）。
+ * 改模型列表和模型选项在网页上做。
  */
 @Composable
-internal fun ModelsSettingsPage(origin: String, ui: ModelsUi, viewModel: ModelsViewModel) {
+internal fun ModelsSettingsPage(origin: String, ui: ModelsUi, viewModel: ModelsViewModel, onAddProvider: () -> Unit) {
     val context = LocalContext.current
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     if (!ui.loaded) {
@@ -114,9 +122,13 @@ internal fun ModelsSettingsPage(origin: String, ui: ModelsUi, viewModel: ModelsV
         for (provider in ui.providers) {
             ProviderCard(provider, ui.busy, onKey = { editing = provider.id }, viewModel = viewModel)
         }
+        OutlinedButton(onClick = onAddProvider, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+            Text(stringResource(R.string.models_add_provider), modifier = Modifier.padding(start = 8.dp))
+        }
         ActionRow(
-            title = stringResource(R.string.models_add_provider),
-            hint = stringResource(R.string.settings_web_hint),
+            title = stringResource(R.string.models_manage),
+            hint = stringResource(R.string.settings_models_web_hint),
             action = stringResource(R.string.settings_web),
             onAction = openWeb,
         )
@@ -126,6 +138,31 @@ internal fun ModelsSettingsPage(origin: String, ui: ModelsUi, viewModel: ModelsV
     if (provider != null) {
         KeyDialog(provider, ui.busy, onDismiss = { editing = null }) { key -> viewModel.setKey(provider, key) { editing = null } }
     }
+    ui.deleting?.let { DeleteDialog(it, viewModel) }
+}
+
+/** 删除提供方前确认：连同它的 key 和模型列表一起删；有会话用着它的模型时写明。 */
+@Composable
+private fun DeleteDialog(confirm: DeleteConfirm, viewModel: ModelsViewModel) {
+    val name = providerName(confirm.provider.id, confirm.provider.name)
+    AlertDialog(
+        onDismissRequest = viewModel::cancelDelete,
+        title = { Text(stringResource(R.string.models_delete_title, name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.models_delete_body))
+                if (confirm.sessions > 0) {
+                    Text(pluralStringResource(R.plurals.models_delete_sessions, confirm.sessions, confirm.sessions))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { viewModel.confirmDelete(name) }) {
+                Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = viewModel::cancelDelete) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** 一张提供方的卡片：名字、类型、key 的状态、启用开关、几个模型。 */
@@ -184,6 +221,12 @@ private fun ProviderCard(provider: ModelProvider, busy: Boolean, onKey: () -> Un
             // 不是界面文案：只写个数（"+3"），两种语言一样
             if (more > 0) Hint("+$more")
         }
+        // 内置的 DeepSeek 不能删，只能停用
+        if (provider.kind != "deepseek") {
+            TextButton(onClick = { viewModel.askDelete(provider) }, enabled = !busy, modifier = Modifier.padding(start = 12.dp)) {
+                Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 
@@ -194,21 +237,13 @@ private fun ModelLine(model: ProviderModel) {
         Text(model.name.ifBlank { model.id }, style = MaterialTheme.typography.bodyMedium)
         val efforts = model.efforts.map { effortName(it) }
         val parts = buildList {
-            if (model.contextWindow > 0) add(tokens(model.contextWindow))
+            if (model.contextWindow > 0) add(shortTokens(model.contextWindow))
             if (efforts.isNotEmpty()) add(efforts.joinToString(" / "))
         }
         if (parts.isNotEmpty()) {
             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
-
-/** 上下文窗口写成 128K、1M。 */
-private fun tokens(count: Long): String = when {
-    count >= 1_000_000 && count % 1_000_000 == 0L -> "${count / 1_000_000}M"
-    count >= 1_000_000 -> "%.1fM".format(count / 1_000_000.0)
-    count >= 1_000 -> "${count / 1_000}K"
-    else -> count.toString()
 }
 
 /** 候选模型下面一行：提供方、估一次调用的价钱；不能关掉思考的写明（不能选）。 */
@@ -250,7 +285,8 @@ private fun ChoiceRow(title: String, hint: String, selected: Boolean, enabled: B
  */
 @Composable
 private fun KeyDialog(provider: ModelProvider, busy: Boolean, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
-    var key by rememberSaveable { mutableStateOf("") }
+    // key 不放进保存的页面状态（只在内存里）
+    var key by remember { mutableStateOf("") }
     val credential = provider.credential
     val env = credential.env.joinToString(" / ")
     AlertDialog(

@@ -59,6 +59,63 @@ data class PlatformCandidate(
     val canSkipThinking: Boolean = false,
 )
 
+/** 目录里的一个第三方提供方（`/api/settings/model-providers/catalog`）。[models] 是它目录里有几个模型。 */
+@Serializable
+data class CatalogEntry(
+    val id: String,
+    val name: String = "",
+    val env: List<String> = emptyList(),
+    val protocols: List<String> = emptyList(),
+    val baseUrl: String? = null,
+    val models: Int = 0,
+    val added: Boolean = false,
+    val envDetected: String? = null,
+)
+
+/** dsh 内置目录里认得出来的模型：上下文、输出、图片、思考档位、价格都已知。 */
+@Serializable
+data class KnownModel(
+    val id: String,
+    val name: String = "",
+    val provider: String = "",
+    val providerName: String = "",
+    val api: String = "openai-completions",
+    val contextWindow: Long? = null,
+    val maxTokens: Long? = null,
+    val input: List<String> = listOf("text"),
+    val efforts: List<String> = emptyList(),
+    /** 各档位发给接口的参数值里和档位名不一样的。 */
+    val wire: Map<String, String>? = null,
+    val cost: List<Double>? = null,
+)
+
+/** 获取可用模型时接口列出的一个模型；认得出来的带着 [known]。 */
+@Serializable
+data class ProbedModel(
+    val id: String,
+    val name: String? = null,
+    val contextWindow: Long? = null,
+    val maxTokens: Long? = null,
+    val known: KnownModel? = null,
+)
+
+/** 保存前看一下接口地址：不是 HTTPS（明文）、在内网或本机。只提示不拦。 */
+@Serializable
+data class UrlCheck(val plaintext: Boolean = false, val internal: Boolean = false)
+
+/** 添加一个提供方：从目录里选（[kind] = catalog，只要 [id] 和可选的 key），或自定义接口（custom）。 */
+@Serializable
+data class NewProvider(
+    val kind: String,
+    val id: String,
+    val name: String? = null,
+    val api: String? = null,
+    val baseUrl: String? = null,
+    val apiKey: String? = null,
+    val apiKeyEnv: String? = null,
+    val models: List<ModelSpec>? = null,
+)
+
 /** 平台调用的模型：选的（auto 或"提供方/模型"）、现在实际用的、为什么。 */
 @Serializable
 data class PlatformModelState(
@@ -80,6 +137,16 @@ interface ModelsApi {
     fun setEnabled(id: String, enabled: Boolean): ModelProvider
     fun platformModel(): PlatformModelState?
     fun setPlatformModel(model: String): PlatformModelState
+    fun catalog(): List<CatalogEntry>
+    /** 搜 dsh 内置目录：[provider] 给了只搜目录里那个提供方的。 */
+    fun knownModels(query: String?, provider: String?, limit: Int): List<KnownModel>
+    /** 获取可用模型：用填的协议、地址、key 问接口（什么都不存）。 */
+    fun probe(api: String, baseUrl: String, apiKey: String?): List<ProbedModel>
+    fun checkUrl(url: String): UrlCheck
+    fun addProvider(provider: NewProvider): ModelProvider
+    /** 用着这个提供方的模型的会话有几个（删除前提示，不算已归档的）。 */
+    fun sessionsUsing(id: String): Int
+    fun deleteProvider(id: String)
 }
 
 class HttpModelsApi(private val client: ServerClient) : ModelsApi {
@@ -96,6 +163,45 @@ class HttpModelsApi(private val client: ServerClient) : ModelsApi {
 
     override fun setPlatformModel(model: String): PlatformModelState =
         decode(send("PUT", PLATFORM, buildJsonObject { put("model", JsonPrimitive(model)) }.toString()))
+
+    override fun catalog(): List<CatalogEntry> = decode<CatalogBody>(require(get(CATALOG))).providers
+
+    override fun knownModels(query: String?, provider: String?, limit: Int): List<KnownModel> {
+        val url = client.address.url(KNOWN_MODELS).newBuilder().apply {
+            if (!query.isNullOrBlank()) addQueryParameter("q", query.trim())
+            if (provider != null) addQueryParameter("provider", provider)
+            addQueryParameter("limit", limit.toString())
+        }.build()
+        val request = Request.Builder().url(url).get().build()
+        val text = client.http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw response.toApiException()
+            response.body.string()
+        }
+        return decode<KnownBody>(text).models
+    }
+
+    override fun probe(api: String, baseUrl: String, apiKey: String?): List<ProbedModel> {
+        val body = buildJsonObject {
+            put("api", JsonPrimitive(api))
+            put("baseUrl", JsonPrimitive(baseUrl.trim()))
+            if (!apiKey.isNullOrBlank()) put("apiKey", JsonPrimitive(apiKey.trim()))
+        }
+        return decode<ProbeBody>(send("POST", "$PROVIDERS/probe", body.toString())).models
+    }
+
+    override fun checkUrl(url: String): UrlCheck =
+        decode(send("POST", "$PROVIDERS/check-url", buildJsonObject { put("url", JsonPrimitive(url.trim())) }.toString()))
+
+    override fun addProvider(provider: NewProvider): ModelProvider = decode(send("POST", PROVIDERS, json.encodeToString(provider)))
+
+    override fun sessionsUsing(id: String): Int = decode<SessionsBody>(require(get("$PROVIDERS/$id/sessions"))).sessions
+
+    override fun deleteProvider(id: String) {
+        send("DELETE", "$PROVIDERS/$id", "{}")
+    }
+
+    /** 读的接口回 404：这里只用于主站一定有的接口（没有就当作提供方不存在）。 */
+    private fun require(text: String?): String = text ?: throw ApiException(404, null)
 
     private fun get(path: String): String? {
         val request = Request.Builder().url(client.address.url(path)).get().build()
@@ -125,9 +231,23 @@ class HttpModelsApi(private val client: ServerClient) : ModelsApi {
     @Serializable
     private data class ProvidersBody(val providers: List<ModelProvider> = emptyList())
 
+    @Serializable
+    private data class CatalogBody(val providers: List<CatalogEntry> = emptyList())
+
+    @Serializable
+    private data class KnownBody(val models: List<KnownModel> = emptyList())
+
+    @Serializable
+    private data class ProbeBody(val models: List<ProbedModel> = emptyList())
+
+    @Serializable
+    private data class SessionsBody(val sessions: Int = 0)
+
     companion object {
         private const val PROVIDERS = "/api/settings/model-providers"
         private const val PLATFORM = "/api/settings/platform-model"
+        private const val CATALOG = "$PROVIDERS/catalog"
+        private const val KNOWN_MODELS = "$PROVIDERS/known-models"
         private val JSON = "application/json".toMediaType()
         private val json = Json { ignoreUnknownKeys = true }
     }

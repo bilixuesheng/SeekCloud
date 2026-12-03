@@ -107,7 +107,10 @@ export const appEn: AppCatalog = {
     "This device shows frosted glass (Android 12 or earlier, Battery Saver, or slow rendering), so both options look the same.",
   settings_server: "Server",
   settings_web: "Open settings on the web",
-  settings_web_hint: "Account, GitHub, model and other settings are on the web for now.",
+  settings_web_hint:
+    "Model lists, model options, passkeys and some other settings are on the web for now.",
+  settings_models_web_hint:
+    "Adding, removing and reordering models and changing model options are on the web for now.",
   settings_appearance_hint: "Appearance and the glass effect apply only to the app on this device.",
   settings_app: "App",
   settings_about: "About",

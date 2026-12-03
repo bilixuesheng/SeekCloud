@@ -759,6 +759,69 @@ class AppUiTest {
         rule.onAllNodes(hasText("sk-ui-test-key-4321", substring = true)).assertCountEquals(0)
     }
 
+    @Test
+    fun addsAndDeletesModelProviders() {
+        launch()
+        connect(siteB)
+        signIn()
+        openSettings()
+        tap(s(R.string.settings_section_model))
+        waitFor(s(R.string.models_deepseek_name))
+
+        // 第三方：搜目录、选一个、填 key
+        tap(s(R.string.models_add_provider))
+        waitFor(s(R.string.models_third_party))
+        typeInto(s(R.string.models_search_provider), "openai")
+        tap("OpenAI")
+        typeInto(s(R.string.models_api_key), "sk-ui-openai-9876")
+        tap(s(R.string.common_save))
+        waitFor(s(R.string.models_added, "OpenAI"))
+        waitFor("9876")
+
+        // 自定义接口：Provider ID、基础 URL，以输入的 ID 添加一个模型
+        tap(s(R.string.models_add_provider))
+        tap(s(R.string.models_custom_api))
+        typeInto("Provider ID", "ui-gateway")
+        typeInto(s(R.string.models_base_url), "https://gateway.example/v1")
+        tap(s(R.string.models_add_model))
+        typeInto(s(R.string.models_search_or_id), "ui-model-1")
+        tap(s(R.string.models_add_by_id, "ui-model-1"))
+        tap(s(R.string.models_done))
+        waitFor("ui-model-1")
+        tap(s(R.string.common_save))
+        // 地址解析不到、在内网时先确认（只提示不拦）
+        val added = s(R.string.models_added, "ui-gateway")
+        val anyway = s(R.string.models_add_anyway)
+        explain("save custom") {
+            rule.waitUntil(20_000) {
+                rule.onAllNodes(hasText(added) or hasText(anyway)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        if (rule.onAllNodes(hasText(anyway)).fetchSemanticsNodes().isNotEmpty()) tapInDialog(anyway)
+        waitFor(added)
+
+        // 删除：先确认（加的提供方都在最后，最后一个"删除"是刚加的自定义接口）
+        for (name in listOf("ui-gateway", "OpenAI")) {
+            explain("delete $name") {
+                val button = rule.onAllNodes(hasText(s(R.string.common_delete)) and hasClickAction() and !hasAnyAncestor(isDialog())).onLast()
+                button.performScrollTo()
+                button.performClick()
+            }
+            waitFor(s(R.string.models_delete_title, name))
+            tapInDialog(s(R.string.common_delete))
+            waitFor(s(R.string.models_deleted, name))
+        }
+        rule.onAllNodes(hasText("ui-model-1")).assertCountEquals(0)
+    }
+
+    /** 往标着 [label] 的输入框里填字（页面上有几个输入框时用）。 */
+    private fun typeInto(label: String, text: String) = explain("typeInto \"$label\"") {
+        val node = rule.onNode(hasSetTextAction() and hasText(label))
+        runCatching { node.performScrollTo() }
+        node.performTextReplacement(text)
+        hideKeyboard()
+    }
+
     /** 假主站的时钟（假时钟，两步验证按它核对验证码）。 */
     private fun siteNow(site: String): Long =
         OkHttpClient().newCall(Request.Builder().url("$site/__test/now").build()).execute().use { response ->
