@@ -740,6 +740,25 @@ class AppUiTest {
         }
     }
 
+    @Test
+    fun modelsPageSavesAKeyWithoutShowingIt() {
+        launch()
+        connect(siteB)
+        signIn()
+        openSettings()
+        tap(s(R.string.settings_section_model))
+        // 平台调用的模型和模型服务；内置的 DeepSeek 按界面语言写名字
+        waitFor(s(R.string.models_platform))
+        waitFor(s(R.string.models_deepseek_name))
+        // 换一个 key：保存以后只显示脱敏的预览
+        rule.onAllNodes(hasText(s(R.string.common_change)) and hasClickAction()).onFirst().performClick()
+        type("sk-ui-test-key-4321")
+        tapInDialog(s(R.string.common_save))
+        waitFor(s(R.string.models_saved_connection))
+        waitFor("4321", timeoutMs = 10_000)
+        rule.onAllNodes(hasText("sk-ui-test-key-4321", substring = true)).assertCountEquals(0)
+    }
+
     /** 假主站的时钟（假时钟，两步验证按它核对验证码）。 */
     private fun siteNow(site: String): Long =
         OkHttpClient().newCall(Request.Builder().url("$site/__test/now").build()).execute().use { response ->

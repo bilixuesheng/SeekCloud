@@ -526,6 +526,194 @@
     <string name="models_provider_name_zai_coding_cn" tools:ignore="UnusedResources">Zhipu GLM (China)</string>
     <string name="models_provider_name_minimax_cn" tools:ignore="UnusedResources">MiniMax (China)</string>
     <string name="models_provider_name_xiaomi" tools:ignore="UnusedResources">Xiaomi MiMo</string>
+    <string name="models_service" tools:ignore="UnusedResources">Model services</string>
+    <string name="models_service_hint" tools:ignore="UnusedResources">Keys are stored only on the site, encrypted. They never enter the sandbox, and the Agent cannot read them. Changes take effect from the next request.</string>
+    <string name="models_per_call_tiny" tools:ignore="UnusedResources">&lt;$0.0001 per call</string>
+    <string name="models_per_call" tools:ignore="UnusedResources">~%1$s per call</string>
+    <string name="models_no_available" tools:ignore="UnusedResources">No model is available right now</string>
+    <string name="models_auto_cheapest" tools:ignore="UnusedResources">Picks the cheapest model by price</string>
+    <string name="models_auto_now_price" tools:ignore="UnusedResources">Now %1$s: cheapest by estimated cost</string>
+    <string name="models_auto_now_order" tools:ignore="UnusedResources">Now %1$s: no prices, so the first in the list</string>
+    <string name="models_auto" tools:ignore="UnusedResources">Automatic</string>
+    <string name="models_no_price" tools:ignore="UnusedResources">No price</string>
+    <string name="models_always_thinks" tools:ignore="UnusedResources">Cannot turn off thinking</string>
+    <string name="models_platform" tools:ignore="UnusedResources">Model for platform calls</string>
+    <string name="models_platform_now" tools:ignore="UnusedResources">Now using %1$s</string>
+    <string name="models_platform_hint" tools:ignore="UnusedResources">After a turn ends, the site calls a model once (without thinking) to check whether the session is waiting for your input and to generate short titles for pinned messages. Usage is recorded as usual.</string>
+    <string name="models_platform_auto_hint" tools:ignore="UnusedResources">With Automatic, the site estimates the cost of one call (about 2,000 input tokens and 20 output tokens) for each model that can turn off thinking, and picks the cheapest. Prices come from the dsh built-in model catalog (USD per million tokens) and may differ from a provider\'s current prices. Models from custom APIs are compared only after you enter their prices.</string>
+    <string name="models_kind_deepseek" tools:ignore="UnusedResources">Built-in</string>
+    <string name="models_kind_catalog" tools:ignore="UnusedResources">Third-party</string>
+    <string name="models_kind_custom" tools:ignore="UnusedResources">Custom</string>
+    <string name="models_key_saved" tools:ignore="UnusedResources">Key saved %1$s</string>
+    <string name="models_key_env" tools:ignore="UnusedResources">Using environment variable %1$s</string>
+    <string name="models_key_missing_env" tools:ignore="UnusedResources">No key set, and %1$s was not found</string>
+    <string name="models_key_missing" tools:ignore="UnusedResources">No key set</string>
+    <string name="models_enabled_toast" tools:ignore="UnusedResources">Enabled %1$s.</string>
+    <string name="models_disabled_toast" tools:ignore="UnusedResources">Disabled %1$s.</string>
+    <string name="models_delete_title" tools:ignore="UnusedResources">Delete “%1$s”?</string>
+    <string name="models_delete_body" tools:ignore="UnusedResources">Its key and model list are deleted too. This cannot be undone.</string>
+    <plurals name="models_delete_sessions" tools:ignore="UnusedResources">
+        <item quantity="one">%1$d session uses its models and will need another model before its next message.</item>
+        <item quantity="other">%1$d sessions use its models and will need another model before their next message.</item>
+    </plurals>
+    <string name="models_deleted" tools:ignore="UnusedResources">Deleted %1$s.</string>
+    <string name="models_disabled" tools:ignore="UnusedResources">Disabled</string>
+    <string name="models_enable" tools:ignore="UnusedResources">Enable %1$s</string>
+    <string name="models_key_rejected" tools:ignore="UnusedResources">The model service rejected the current key at %1$s. Check that it is correct, not expired and has enough balance, and replace it in Connection settings if needed.</string>
+    <string name="models_no_models_yet" tools:ignore="UnusedResources">No models yet. Add them in Manage models.</string>
+    <string name="models_manage" tools:ignore="UnusedResources">Manage models</string>
+    <string name="models_connection" tools:ignore="UnusedResources">Connection settings</string>
+    <string name="models_models_of" tools:ignore="UnusedResources">%1$s models</string>
+    <string name="models_connection_of" tools:ignore="UnusedResources">%1$s connection settings</string>
+    <string name="models_list_saved" tools:ignore="UnusedResources">Model list saved.</string>
+    <string name="models_reset_title" tools:ignore="UnusedResources">Restore the default model list?</string>
+    <string name="models_reset_body" tools:ignore="UnusedResources">The catalog\'s models and order are restored. Models you added or changed are removed.</string>
+    <string name="models_reset_confirm" tools:ignore="UnusedResources">Restore default</string>
+    <string name="models_reset_done" tools:ignore="UnusedResources">Default model list restored.</string>
+    <string name="models_deepseek_listing_hint" tools:ignore="UnusedResources">While the model list published by DeepSeek is in use, the built-in models are shown here. Newly released models appear in the model picker automatically.</string>
+    <string name="models_reset_models" tools:ignore="UnusedResources">Restore default models</string>
+    <string name="models_base_url_required" tools:ignore="UnusedResources">Enter the base URL.</string>
+    <string name="models_confirm_url" tools:ignore="UnusedResources">Use this address?</string>
+    <string name="models_save_anyway" tools:ignore="UnusedResources">Save anyway</string>
+    <string name="models_add_anyway" tools:ignore="UnusedResources">Add anyway</string>
+    <plurals name="models_saved_refit" tools:ignore="UnusedResources">
+        <item quantity="one">Connection settings saved. Adjusted the thinking levels of %2$d model for %1$s.</item>
+        <item quantity="other">Connection settings saved. Adjusted the thinking levels of %2$d models for %1$s.</item>
+    </plurals>
+    <string name="models_saved_connection" tools:ignore="UnusedResources">Connection settings saved. They take effect from the next request.</string>
+    <string name="models_display_name" tools:ignore="UnusedResources">Display name</string>
+    <string name="models_provider_id_fixed" tools:ignore="UnusedResources">Provider ID: %1$s (cannot be changed)</string>
+    <string name="models_env_name" tools:ignore="UnusedResources">Environment variable (optional)</string>
+    <string name="models_base_url" tools:ignore="UnusedResources">Base URL</string>
+    <string name="models_default_url" tools:ignore="UnusedResources">Leave empty to use the default address.</string>
+    <string name="models_default_url_with" tools:ignore="UnusedResources">Leave empty to use the default address (%1$s).</string>
+    <string name="models_protocol" tools:ignore="UnusedResources">API protocol</string>
+    <string name="models_api_key" tools:ignore="UnusedResources">API key</string>
+    <string name="models_key_use_saved" tools:ignore="UnusedResources">Using the saved key</string>
+    <string name="models_key_replace" tools:ignore="UnusedResources">Save to replace the saved key</string>
+    <string name="models_key_use_new" tools:ignore="UnusedResources">Save to use this key</string>
+    <string name="models_key_env_detected" tools:ignore="UnusedResources">Environment variable %1$s detected</string>
+    <string name="models_key_env_missing" tools:ignore="UnusedResources">%1$s was not found. Enter an API key or set the environment variable</string>
+    <string name="models_key_enter" tools:ignore="UnusedResources">Enter an API key</string>
+    <string name="models_key_delete" tools:ignore="UnusedResources">Save to delete the saved key</string>
+    <string name="models_key_delete_env" tools:ignore="UnusedResources">Save to delete the saved key and use %1$s instead</string>
+    <string name="models_key_placeholder_env" tools:ignore="UnusedResources">Leave empty to use the environment</string>
+    <string name="models_hide_key" tools:ignore="UnusedResources">Hide key</string>
+    <string name="models_show_key" tools:ignore="UnusedResources">Show key</string>
+    <string name="models_hide" tools:ignore="UnusedResources">Hide</string>
+    <string name="models_show" tools:ignore="UnusedResources">Show</string>
+    <string name="models_url_plaintext" tools:ignore="UnusedResources">This address is not HTTPS. Requests and the key will be sent to it in plain text.</string>
+    <string name="models_url_internal" tools:ignore="UnusedResources">This address is on the internal network or this machine.</string>
+    <string name="models_cost" tools:ignore="UnusedResources">Input %1$s / Output %2$s</string>
+    <string name="models_added" tools:ignore="UnusedResources">Added %1$s.</string>
+    <string name="models_add_provider" tools:ignore="UnusedResources">Add model provider</string>
+    <string name="models_provider_type" tools:ignore="UnusedResources">Provider type</string>
+    <string name="models_third_party" tools:ignore="UnusedResources">Third-party provider</string>
+    <string name="models_custom_api" tools:ignore="UnusedResources">Custom model API</string>
+    <plurals name="models_model_count" tools:ignore="UnusedResources">
+        <item quantity="one">%1$d model</item>
+        <item quantity="other">%1$d models</item>
+    </plurals>
+    <string name="models_change" tools:ignore="UnusedResources">Choose another</string>
+    <string name="models_env_hint" tools:ignore="UnusedResources">If the key is left empty, the environment variables listed above (in the site\'s process) are used. Detection only checks that they exist. It does not validate them or test the connection.</string>
+    <string name="models_search_provider" tools:ignore="UnusedResources">Search providers</string>
+    <string name="models_search_provider_hint" tools:ignore="UnusedResources">Search, e.g. openai or moonshotai</string>
+    <string name="models_detected" tools:ignore="UnusedResources">%1$s detected</string>
+    <string name="models_no_provider_match" tools:ignore="UnusedResources">No matching providers. For providers not in the catalog, use Custom model API.</string>
+    <string name="models_provider_id_hint" tools:ignore="UnusedResources">Lowercase letters, digits and -, starting with a letter or digit. It cannot be changed after saving, because sessions and the default model refer to it.</string>
+    <string name="models_name_placeholder" tools:ignore="UnusedResources">Company gateway</string>
+    <string name="models_protocol_hint" tools:ignore="UnusedResources">Choose the protocol the gateway actually uses. A gateway that offers two protocols needs two providers. The Gemini API base URL includes the API version, for example %1$s.</string>
+    <string name="models_fact_context" tools:ignore="UnusedResources">%1$s context</string>
+    <string name="models_fact_no_context" tools:ignore="UnusedResources">No context window</string>
+    <string name="models_fact_output" tools:ignore="UnusedResources">%1$s output</string>
+    <string name="models_fact_image" tools:ignore="UnusedResources">Images</string>
+    <string name="models_fact_no_thinking" tools:ignore="UnusedResources">No thinking</string>
+    <string name="models_fact_thinking" tools:ignore="UnusedResources">Thinking %1$s</string>
+    <string name="models_fact_thinking_forced" tools:ignore="UnusedResources">Thinking %1$s (always on)</string>
+    <string name="models_fact_thinks" tools:ignore="UnusedResources">Thinking</string>
+    <string name="models_fact_thinks_forced" tools:ignore="UnusedResources">Thinking (always on)</string>
+    <string name="models_search_list" tools:ignore="UnusedResources">Search models in the list</string>
+    <plurals name="models_search_list_placeholder" tools:ignore="UnusedResources">
+        <item quantity="one">Search %1$d model</item>
+        <item quantity="other">Search %1$d models</item>
+    </plurals>
+    <string name="models_reorder" tools:ignore="UnusedResources">Reorder %1$s (up and down arrow keys)</string>
+    <string name="models_remove" tools:ignore="UnusedResources">Remove %1$s</string>
+    <string name="models_empty" tools:ignore="UnusedResources">No models yet. Models you add appear in the model picker.</string>
+    <string name="models_no_match" tools:ignore="UnusedResources">No matching models in the list.</string>
+    <string name="models_add_model" tools:ignore="UnusedResources">Add model</string>
+    <string name="models_probe_empty" tools:ignore="UnusedResources">The API listed no models. Enter a model ID to add one.</string>
+    <string name="models_add_subtitle_catalog" tools:ignore="UnusedResources">Click a model to add it to or remove it from the list</string>
+    <string name="models_add_subtitle" tools:ignore="UnusedResources">Fetch models from the API, or enter a model ID</string>
+    <string name="models_search_or_id" tools:ignore="UnusedResources">Search or enter a model ID</string>
+    <string name="models_search_models" tools:ignore="UnusedResources">Search models</string>
+    <string name="models_search_or_id_placeholder" tools:ignore="UnusedResources">Search, or enter a model ID</string>
+    <string name="models_need_base_url" tools:ignore="UnusedResources">Enter the base URL first</string>
+    <string name="models_probing" tools:ignore="UnusedResources">Fetching…</string>
+    <string name="models_reprobe" tools:ignore="UnusedResources">Fetch again</string>
+    <string name="models_probe" tools:ignore="UnusedResources">Fetch from API</string>
+    <string name="models_add_by_id" tools:ignore="UnusedResources">Add %1$s as a model ID</string>
+    <string name="models_catalog_models" tools:ignore="UnusedResources">Catalog models (%1$d)</string>
+    <string name="models_reading_catalog" tools:ignore="UnusedResources">Reading the catalog…</string>
+    <string name="models_probed_models" tools:ignore="UnusedResources">Models listed by the API (%1$d)</string>
+    <string name="models_unknown_specs" tools:ignore="UnusedResources">Specs unknown. Enter the context window after adding it</string>
+    <string name="models_dsh_catalog" tools:ignore="UnusedResources">Models in the dsh built-in catalog</string>
+    <string name="models_dsh_catalog_note" tools:ignore="UnusedResources">Model IDs on the gateway may differ from the catalog. Check them after choosing.</string>
+    <string name="models_probe_hint" tools:ignore="UnusedResources">Click Fetch from API to list the API\'s models, or enter a model ID directly. Common models are filled in with the context window, thinking levels and price from the dsh built-in catalog.</string>
+    <string name="models_probe_hint_no_url" tools:ignore="UnusedResources">Enter the base URL to fetch models from the API, or enter a model ID directly.</string>
+    <string name="models_done" tools:ignore="UnusedResources">Done</string>
+    <string name="models_id_required" tools:ignore="UnusedResources">Enter a model ID.</string>
+    <string name="models_id_taken" tools:ignore="UnusedResources">This model ID is already in the list.</string>
+    <string name="models_output_too_large" tools:ignore="UnusedResources">Max output cannot exceed the context window.</string>
+    <string name="models_known_filled" tools:ignore="UnusedResources">Filled in from %1$s in the dsh built-in catalog. If the gateway\'s specs or price differ, change them below.</string>
+    <string name="models_known_filled_price" tools:ignore="UnusedResources">Filled in from %1$s in the dsh built-in catalog, including the official price. If the gateway\'s specs or price differ, change them below.</string>
+    <string name="models_model_id" tools:ignore="UnusedResources">Model ID</string>
+    <string name="models_model_id_hint" tools:ignore="UnusedResources">The model name sent to the API. Follow the gateway\'s documentation.</string>
+    <string name="models_name_fallback" tools:ignore="UnusedResources">Shows the model ID when empty</string>
+    <string name="models_context_window" tools:ignore="UnusedResources">Context window</string>
+    <string name="models_context_default" tools:ignore="UnusedResources">Treated as 1M when empty. If the real window is smaller, long conversations will exceed it and fail.</string>
+    <string name="models_max_output" tools:ignore="UnusedResources">Max output</string>
+    <string name="models_images" tools:ignore="UnusedResources">Accepts images</string>
+    <string name="models_images_hint" tools:ignore="UnusedResources">When off, images are not sent to this model.</string>
+    <string name="models_official_price_note" tools:ignore="UnusedResources">Defaults to the official price. Automatic platform-call model choice uses it to find the cheapest.</string>
+    <string name="models_levels" tools:ignore="UnusedResources">Thinking levels</string>
+    <string name="models_price" tools:ignore="UnusedResources">Price</string>
+    <string name="models_price_with_unit" tools:ignore="UnusedResources">%1$s (USD per million tokens)</string>
+    <string name="models_no_catalog_price" tools:ignore="UnusedResources">No price in the catalog</string>
+    <string name="models_fixed_deepseek" tools:ignore="UnusedResources">Set by DeepSeek and cannot be changed.</string>
+    <string name="models_fixed_catalog" tools:ignore="UnusedResources">From the dsh built-in catalog and cannot be changed.</string>
+    <string name="models_add" tools:ignore="UnusedResources">Add</string>
+    <string name="models_token_invalid" tools:ignore="UnusedResources">Enter a number, optionally with K or M, such as 128K or 1M.</string>
+    <plurals name="models_tokens" tools:ignore="UnusedResources">
+        <item quantity="one">%1$d token</item>
+        <item quantity="other">%1$d tokens</item>
+    </plurals>
+    <string name="models_token_default" tools:ignore="UnusedResources">Treated as %1$s when empty</string>
+    <string name="models_price_optional" tools:ignore="UnusedResources">Price (optional)</string>
+    <string name="models_price_input" tools:ignore="UnusedResources">Input</string>
+    <string name="models_price_output" tools:ignore="UnusedResources">Output</string>
+    <string name="models_price_aria" tools:ignore="UnusedResources">%1$s price (USD per million tokens)</string>
+    <string name="models_price_unit" tools:ignore="UnusedResources">USD / million tokens</string>
+    <string name="models_price_invalid" tools:ignore="UnusedResources">Enter a number of 0 or more.</string>
+    <string name="models_price_half" tools:ignore="UnusedResources">Enter both the input and output prices.</string>
+    <string name="models_price_hint" tools:ignore="UnusedResources">Automatic platform-call model choice uses the price to find the cheapest. Models without a price are not compared.</string>
+    <string name="models_supports_thinking" tools:ignore="UnusedResources">Supports thinking</string>
+    <string name="models_supports_thinking_hint" tools:ignore="UnusedResources">When on, a thinking effort can be chosen for it in the model picker.</string>
+    <string name="models_adaptive" tools:ignore="UnusedResources">Adaptive thinking</string>
+    <string name="models_adaptive_hint" tools:ignore="UnusedResources">Newer Claude models (from Opus 4.6 and Sonnet 4.6) control thinking with effort. Leave this off for older models.</string>
+    <string name="models_levels_legend" tools:ignore="UnusedResources">Available thinking levels</string>
+    <string name="models_keep_one" tools:ignore="UnusedResources">Keep at least one thinking level</string>
+    <string name="models_values" tools:ignore="UnusedResources">Parameter values</string>
+    <string name="models_modified" tools:ignore="UnusedResources">Modified</string>
+    <string name="models_value_aria" tools:ignore="UnusedResources">%2$s value sent for %1$s</string>
+    <string name="models_not_sent" tools:ignore="UnusedResources">Not sent</string>
+    <string name="models_hint_cannot_off" tools:ignore="UnusedResources">Without Off selected, thinking cannot be turned off for this model.</string>
+    <string name="models_hint_completions" tools:ignore="UnusedResources">The chosen level is sent as reasoning_effort, by default as the level name. Off sends nothing by default.</string>
+    <string name="models_hint_responses" tools:ignore="UnusedResources">The chosen level is sent as reasoning.effort, by default as the level name. Off sends nothing by default.</string>
+    <string name="models_hint_adaptive" tools:ignore="UnusedResources">Sent as effort when thinking is on, by default as the level name.</string>
+    <string name="models_hint_budget" tools:ignore="UnusedResources">Sent as a thinking budget. The token count for each level is shown next to it.</string>
+    <string name="models_hint_gemini" tools:ignore="UnusedResources">The Gemini API has only these four levels, sent by name. Thinking cannot be turned off.</string>
+    <string name="models_two_sentences" tools:ignore="UnusedResources">%1$s %2$s</string>
     <string name="settings_section_general" tools:ignore="UnusedResources">General</string>
     <string name="settings_section_model" tools:ignore="UnusedResources">Models</string>
     <string name="settings_section_sessions" tools:ignore="UnusedResources">Sessions</string>

@@ -76,6 +76,7 @@ import cn.seekcloud.app.R
 import cn.seekcloud.app.net.SavedServer
 import cn.seekcloud.app.net.errorTexts
 import cn.seekcloud.app.net.failureText
+import cn.seekcloud.app.settings.ModelsViewModel
 import cn.seekcloud.app.settings.GitHubDataViewModel
 import cn.seekcloud.app.settings.AccountViewModel
 import cn.seekcloud.app.settings.AccountMessage
@@ -86,7 +87,7 @@ import cn.seekcloud.app.settings.SiteSettingsUi
 import cn.seekcloud.app.settings.ThemeMode
 
 /** 设置里的几页：分类列表，和点进去的每一类。 */
-enum class SettingsPage { Home, General, Account, GitHub, Data, Sessions, About }
+enum class SettingsPage { Home, General, Account, Models, GitHub, Data, Sessions, About }
 
 /**
  * 底栏的"设置"（#181，照网页的设置窗口分类）：先是分类列表，点进去是每一类。主站的设置每次进来、从别处回到 App 时
@@ -99,6 +100,7 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
     account: AccountViewModel,
     githubData: GitHubDataViewModel,
+    models: ModelsViewModel,
     preferences: AppPreferences,
     render: GlassRender,
     onSwitchServer: () -> Unit,
@@ -130,6 +132,16 @@ fun SettingsRoute(
         }
     }
     val githubDataUi by githubData.ui.collectAsStateWithLifecycle()
+    val modelsUi by models.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(models) {
+        models.messages.collect { message ->
+            val text = when (message) {
+                is AccountMessage.Done -> resources.getString(message.text, message.arg)
+                is AccountMessage.Failed -> failureText(message.error, resources.errorTexts())
+            }
+            snackbar.showSnackbar(text)
+        }
+    }
     LaunchedEffect(githubData) {
         githubData.messages.collect { message ->
             val text = when (message) {
@@ -144,6 +156,7 @@ fun SettingsRoute(
         when (page) {
             SettingsPage.Account -> account.refresh()
             SettingsPage.GitHub, SettingsPage.Data -> githubData.refresh()
+            SettingsPage.Models -> models.refresh()
             else -> Unit
         }
     }
@@ -184,6 +197,9 @@ fun SettingsRoute(
             SettingsPage.Account -> SettingsSubpage(stringResource(R.string.settings_section_account), back, snackbar, bottomInset) {
                 AccountSettings(accountUi, account, onSignOut)
             }
+            SettingsPage.Models -> SettingsSubpage(stringResource(R.string.settings_section_model), back, snackbar, bottomInset) {
+                ModelsSettingsPage(server.origin, modelsUi, models)
+            }
             SettingsPage.GitHub -> SettingsSubpage(stringResource(R.string.settings_section_github), back, snackbar, bottomInset) {
                 GitHubSettingsPage(server.origin, githubDataUi, githubData)
             }
@@ -220,6 +236,7 @@ private fun SettingsHome(
             // 主站的设置（每台主站各是各的）
             CategoryRow(R.drawable.ic_tune, stringResource(R.string.settings_section_general)) { onOpen(SettingsPage.General) }
             CategoryRow(R.drawable.ic_person, stringResource(R.string.settings_section_account)) { onOpen(SettingsPage.Account) }
+            CategoryRow(R.drawable.ic_memory, stringResource(R.string.settings_section_model)) { onOpen(SettingsPage.Models) }
             CategoryRow(R.drawable.ic_merge, stringResource(R.string.settings_section_github)) { onOpen(SettingsPage.GitHub) }
             CategoryRow(R.drawable.ic_archive, stringResource(R.string.settings_section_data)) { onOpen(SettingsPage.Data) }
             // 主站比 App 旧、没有这一项时不显示
@@ -518,7 +535,7 @@ internal fun SectionDivider() {
 }
 
 @Composable
-private fun Hint(text: String, error: Boolean = false) {
+internal fun Hint(text: String, error: Boolean = false) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,

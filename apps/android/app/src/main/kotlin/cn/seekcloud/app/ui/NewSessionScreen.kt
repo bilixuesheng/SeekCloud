@@ -654,7 +654,7 @@ private fun modelDescription(model: ModelOption): String? = when (model.id) {
 
 /** 提供方给人看的名字（照网页的 providerLabel）：默认名字按界面语言写，管理员起的照写，都没有时用 ID。 */
 @Composable
-private fun providerName(id: String, name: String): String {
+internal fun providerName(id: String, name: String): String {
     val defaults = mapOf(
         "deepseek" to ("DeepSeek" to R.string.models_deepseek_name),
         "moonshotai" to ("Kimi (Moonshot)" to R.string.models_provider_name_moonshotai),

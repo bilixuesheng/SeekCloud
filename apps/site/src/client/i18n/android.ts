@@ -53,8 +53,7 @@ const SHARED = [
   "github.",
   "model.",
   "effort.",
-  "models.deepseekName",
-  "models.providerName.",
+  "models.",
   "awaiting.",
   "chat.",
   "composer.",
@@ -79,6 +78,13 @@ const snake = (key: string) =>
     .toLowerCase();
 const RESERVED = SHARED.map((prefix) => snake(prefix));
 
+/** 共用的几组里 App 不要的：网页上接在别的字后面的片段（开头带空格，安卓的资源不收），App 上另有写法的。 */
+const SHARED_SKIP = new Set([
+  "models.platformCost",
+  // 网页上是"还有 N 个"，App 上只写"+N"：英文的 "{count} more" 安卓的 lint 会要求写成复数形式
+  "models.more",
+]);
+
 function resources(app: AppCatalog, web: Catalog): Record<string, Message> {
   const out: Record<string, Message> = {};
   for (const [key, message] of Object.entries(app)) {
@@ -87,6 +93,7 @@ function resources(app: AppCatalog, web: Catalog): Record<string, Message> {
     out[key] = message;
   }
   for (const [key, message] of Object.entries(web)) {
+    if (SHARED_SKIP.has(key)) continue;
     if (SHARED.some((prefix) => key.startsWith(prefix))) out[snake(key)] = message;
   }
   return out;

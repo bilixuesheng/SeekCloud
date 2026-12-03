@@ -31,6 +31,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
+import cn.seekcloud.app.settings.ModelsViewModel
 import cn.seekcloud.app.settings.GitHubDataViewModel
 import cn.seekcloud.app.settings.AccountViewModel
 import cn.seekcloud.app.settings.AppPreferences
@@ -147,6 +148,7 @@ fun SessionListRoute(
     settings: @Composable () -> SettingsViewModel,
     account: @Composable () -> AccountViewModel,
     githubData: @Composable () -> GitHubDataViewModel,
+    models: @Composable () -> ModelsViewModel,
     preferences: AppPreferences,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
@@ -272,6 +274,7 @@ fun SessionListRoute(
             viewModel = settings(),
             account = account(),
             githubData = githubData(),
+            models = models(),
             preferences = preferences,
             render = render,
             onSwitchServer = onSwitchServer,
