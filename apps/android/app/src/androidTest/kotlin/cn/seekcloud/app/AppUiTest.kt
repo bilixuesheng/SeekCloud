@@ -17,24 +17,30 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.seekcloud.app.settings.AppPreferences
+import cn.seekcloud.app.ui.GLASS_TAB_BAR_TAG
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -43,8 +49,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import cn.seekcloud.app.settings.AppPreferences
-import cn.seekcloud.app.ui.GLASS_TAB_BAR_TAG
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -114,10 +118,27 @@ class AppUiTest {
 
     /** 页面上（不在弹窗里）的按钮：页面能滚动时先滚到它那里再点。 */
     private fun tap(text: String, substring: Boolean = false) = explain("tap \"$text\"") {
-        val node = rule.onNode(hasText(text, substring = substring) and hasClickAction() and !hasAnyAncestor(isDialog()))
+        val matcher = hasText(text, substring = substring) and hasClickAction() and !hasAnyAncestor(isDialog())
+        val node = rule.onNode(matcher)
         runCatching { node.performScrollTo() }
+        clearOfTabBar(node, matcher)
         waitUntilStill(node)
         node.performClick()
+    }
+
+    /**
+     * 底栏浮在内容上面（#178）：滚到页面最下面的那一项正好在底栏后面，点下去落在底栏上。
+     * 被挡住时在它所在的滚动区域里往上滑一下（底栏也跟着收起），最多三次。
+     */
+    private fun clearOfTabBar(node: SemanticsNodeInteraction, matcher: SemanticsMatcher) {
+        repeat(3) {
+            val bar = rule.onAllNodes(hasTestTag(GLASS_TAB_BAR_TAG)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            if (bounds.bottom <= bar.top || bounds.top >= bar.bottom) return
+            val scroller = rule.onAllNodes(hasScrollAction() and hasAnyDescendant(matcher)).onLast()
+            scroller.performTouchInput { swipeUp(startY = bottom * 0.75f, endY = bottom * 0.45f) }
+            rule.waitForIdle()
+        }
     }
 
     /**
