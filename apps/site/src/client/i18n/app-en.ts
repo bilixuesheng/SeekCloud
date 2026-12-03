@@ -59,6 +59,7 @@ export const appEn: AppCatalog = {
   drawer_account_menu: "Account menu",
 
   authenticator_open: "Open in authenticator app",
+  export_saved: "The exported data has been saved.",
   authenticator_missing:
     "No authenticator app found. Copy the key and add it in your authenticator manually.",
   sessions_clear_search: "Clear search",

@@ -225,7 +225,7 @@ private fun deviceHint(device: LoginDevice): String {
 
 /** 一行：名称、说明，右边一两个按钮（照网页设置里的一行加 pill 按钮）。 */
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     title: String,
     hint: String?,
     action: String,

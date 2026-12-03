@@ -47,6 +47,7 @@
     <string name="sessions_offline">连接已断开，正在重连…</string>
     <string name="drawer_account_menu">账户菜单</string>
     <string name="authenticator_open">在验证器 App 中打开</string>
+    <string name="export_saved">导出的数据已保存。</string>
     <string name="authenticator_missing">未找到验证器 App，请复制密钥后在验证器中手动添加。</string>
     <string name="sessions_clear_search">清除搜索</string>
     <string name="sessions_expand">展开</string>
@@ -408,6 +409,13 @@
     <string name="legal_attribution_meaning" tools:ignore="UnusedResources"></string>
     <string name="legal_license" tools:ignore="UnusedResources">SeekCloud 依据 %1$s（AGPL-3.0）授权，不提供任何担保。你可以依据该许可证的条款再分发和修改 SeekCloud，源代码可从上述地址获取。</string>
     <string name="legal_agpl" tools:ignore="UnusedResources">GNU Affero 通用公共许可证第 3 版</string>
+    <string name="ai_labels_accounts" tools:ignore="UnusedResources">账号</string>
+    <string name="ai_labels_title" tools:ignore="UnusedResources">AI 标识</string>
+    <string name="ai_labels_signature" tools:ignore="UnusedResources">署名</string>
+    <string name="ai_labels_signature_hint" tools:ignore="UnusedResources">在 issue、PR、评论和 review 的末尾注明内容由 SeekCloud 生成（AI）。</string>
+    <string name="ai_labels_trailer" tools:ignore="UnusedResources">提交尾注</string>
+    <string name="ai_labels_trailer_hint" tools:ignore="UnusedResources">在提交说明的末尾添加 Generated-by: SeekCloud (AI)。</string>
+    <string name="ai_labels_hint" tools:ignore="UnusedResources">关闭后，DeepSeek 在 GitHub 上留下的内容不再带 AI 标识。是否关闭由你自行负责。</string>
     <string name="github_unlink_title" tools:ignore="UnusedResources">解除关联 GitHub？</string>
     <string name="github_unlink_body" tools:ignore="UnusedResources">解除后 DeepSeek 将无法访问你的仓库，正在使用仓库的会话也无法推送。之后可以随时重新关联。</string>
     <string name="github_unlink" tools:ignore="UnusedResources">解除关联</string>
@@ -485,6 +493,17 @@
     <string name="session_settings_reclaim_hint" tools:ignore="UnusedResources">沙箱休眠超过此时长将被删除。再次发送消息时，从会话分支重新克隆仓库并恢复对话；仓库以外的文件和被忽略的文件（如依赖、构建产物）不会保留。最近一次推送失败的会话不会被回收。宿主机磁盘用量超过 80% 时，休眠最久的沙箱将提前回收。</string>
     <string name="session_settings_grace" tools:ignore="UnusedResources">宿主机断开后等待</string>
     <string name="session_settings_grace_hint" tools:ignore="UnusedResources">宿主机与主站的连接断开超过此时长，宿主机上正在运行的会话将标记为失败。连接断开期间沙箱中的 Agent 仍在运行，在此时长内重新连接，会话将照常继续。网络不稳定时可适当延长。</string>
+    <string name="data_title" tools:ignore="UnusedResources">导出数据</string>
+    <string name="data_export" tools:ignore="UnusedResources">导出账户数据</string>
+    <string name="data_export_hint" tools:ignore="UnusedResources">将账户资料、全部对话（JSON 与 Markdown 格式）及环境配置打包为 zip 文件。</string>
+    <string name="data_building" tools:ignore="UnusedResources">正在打包，通常需要几分钟。完成后可在此处下载。</string>
+    <string name="data_ready" tools:ignore="UnusedResources">打包已完成，可在 %1$s 前下载。</string>
+    <string name="data_failed" tools:ignore="UnusedResources">上次导出失败，请重试。</string>
+    <string name="data_next_at" tools:ignore="UnusedResources">每 24 小时可导出一次，下次可导出时间：%1$s。</string>
+    <string name="data_download" tools:ignore="UnusedResources">下载</string>
+    <string name="data_download_size" tools:ignore="UnusedResources">下载（%1$s）</string>
+    <string name="data_preparing" tools:ignore="UnusedResources">正在准备</string>
+    <string name="data_export_button" tools:ignore="UnusedResources">导出</string>
     <string name="models_deepseek_name" tools:ignore="UnusedResources">DeepSeek 官方</string>
     <string name="models_provider_name_moonshotai" tools:ignore="UnusedResources">Kimi（Moonshot）</string>
     <string name="models_provider_name_moonshotai_cn" tools:ignore="UnusedResources">Kimi（Moonshot 中国）</string>

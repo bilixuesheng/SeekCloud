@@ -76,6 +76,7 @@ import cn.seekcloud.app.R
 import cn.seekcloud.app.net.SavedServer
 import cn.seekcloud.app.net.errorTexts
 import cn.seekcloud.app.net.failureText
+import cn.seekcloud.app.settings.GitHubDataViewModel
 import cn.seekcloud.app.settings.AccountViewModel
 import cn.seekcloud.app.settings.AccountMessage
 import cn.seekcloud.app.settings.AppPreferences
@@ -85,7 +86,7 @@ import cn.seekcloud.app.settings.SiteSettingsUi
 import cn.seekcloud.app.settings.ThemeMode
 
 /** 设置里的几页：分类列表，和点进去的每一类。 */
-enum class SettingsPage { Home, General, Account, Sessions, About }
+enum class SettingsPage { Home, General, Account, GitHub, Data, Sessions, About }
 
 /**
  * 底栏的"设置"（#181，照网页的设置窗口分类）：先是分类列表，点进去是每一类。主站的设置每次进来、从别处回到 App 时
@@ -97,6 +98,7 @@ fun SettingsRoute(
     server: SavedServer,
     viewModel: SettingsViewModel,
     account: AccountViewModel,
+    githubData: GitHubDataViewModel,
     preferences: AppPreferences,
     render: GlassRender,
     onSwitchServer: () -> Unit,
@@ -127,8 +129,24 @@ fun SettingsRoute(
             snackbar.showSnackbar(text)
         }
     }
-    // 进"账户"时重新读（在网页上改过、别的设备登录过也看得到）
-    LaunchedEffect(page) { if (page == SettingsPage.Account) account.refresh() }
+    val githubDataUi by githubData.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(githubData) {
+        githubData.messages.collect { message ->
+            val text = when (message) {
+                is AccountMessage.Done -> resources.getString(message.text, message.arg)
+                is AccountMessage.Failed -> failureText(message.error, resources.errorTexts())
+            }
+            snackbar.showSnackbar(text)
+        }
+    }
+    // 进"账户""GitHub""数据"时重新读（在网页上改过、别的设备登录过也看得到）
+    LaunchedEffect(page) {
+        when (page) {
+            SettingsPage.Account -> account.refresh()
+            SettingsPage.GitHub, SettingsPage.Data -> githubData.refresh()
+            else -> Unit
+        }
+    }
     if (page != SettingsPage.Home) BackHandler { page = SettingsPage.Home }
     val animationsOff = rememberAnimationsOff()
     AnimatedContent(
@@ -166,6 +184,12 @@ fun SettingsRoute(
             SettingsPage.Account -> SettingsSubpage(stringResource(R.string.settings_section_account), back, snackbar, bottomInset) {
                 AccountSettings(accountUi, account, onSignOut)
             }
+            SettingsPage.GitHub -> SettingsSubpage(stringResource(R.string.settings_section_github), back, snackbar, bottomInset) {
+                GitHubSettingsPage(server.origin, githubDataUi, githubData)
+            }
+            SettingsPage.Data -> SettingsSubpage(stringResource(R.string.settings_section_data), back, snackbar, bottomInset) {
+                DataSettingsPage(githubDataUi, githubData)
+            }
             SettingsPage.About -> SettingsSubpage(stringResource(R.string.settings_about), back, snackbar, bottomInset) {
                 AboutSection()
             }
@@ -196,6 +220,8 @@ private fun SettingsHome(
             // 主站的设置（每台主站各是各的）
             CategoryRow(R.drawable.ic_tune, stringResource(R.string.settings_section_general)) { onOpen(SettingsPage.General) }
             CategoryRow(R.drawable.ic_person, stringResource(R.string.settings_section_account)) { onOpen(SettingsPage.Account) }
+            CategoryRow(R.drawable.ic_merge, stringResource(R.string.settings_section_github)) { onOpen(SettingsPage.GitHub) }
+            CategoryRow(R.drawable.ic_archive, stringResource(R.string.settings_section_data)) { onOpen(SettingsPage.Data) }
             // 主站比 App 旧、没有这一项时不显示
             if (!ui.grace.missing || !ui.idle.missing || !ui.reclaim.missing) {
                 CategoryRow(R.drawable.ic_chat_bubble, stringResource(R.string.settings_section_sessions)) { onOpen(SettingsPage.Sessions) }

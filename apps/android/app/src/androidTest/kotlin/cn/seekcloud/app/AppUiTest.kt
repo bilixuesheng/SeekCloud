@@ -716,6 +716,30 @@ class AppUiTest {
         }
     }
 
+    @Test
+    fun githubAndDataPages() {
+        launch()
+        connect(siteB)
+        signIn()
+        try {
+            openSettings()
+            // GitHub：假主站没关联；AI 标识的开关当场存到主站
+            tap(s(R.string.settings_section_github))
+            waitFor(s(R.string.github_not_connected))
+            tap(s(R.string.ai_labels_trailer))
+            rule.waitUntil(10_000) { setting(siteB, "ai-labels").contains("\"commitTrailer\":false") }
+            upArrow()
+
+            // 数据：申请导出以后显示正在打包（假主站不跑定期任务，一直停在这一步）
+            tap(s(R.string.settings_section_data))
+            waitFor(s(R.string.data_export))
+            tap(s(R.string.data_export_button))
+            waitFor(s(R.string.data_building))
+        } finally {
+            putSetting(siteB, "ai-labels", """{"signature":true,"commitTrailer":true}""")
+        }
+    }
+
     /** 假主站的时钟（假时钟，两步验证按它核对验证码）。 */
     private fun siteNow(site: String): Long =
         OkHttpClient().newCall(Request.Builder().url("$site/__test/now").build()).execute().use { response ->

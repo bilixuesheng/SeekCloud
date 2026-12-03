@@ -18,6 +18,8 @@ import cn.seekcloud.app.AppViewModel
 import cn.seekcloud.app.Screen
 import cn.seekcloud.app.connect.ConnectRoute
 import cn.seekcloud.app.net.PreferencesStore
+import cn.seekcloud.app.settings.HttpGitHubDataApi
+import cn.seekcloud.app.settings.GitHubDataViewModel
 import cn.seekcloud.app.settings.HttpAccountApi
 import cn.seekcloud.app.settings.AccountViewModel
 import cn.seekcloud.app.settings.AppPreferences
@@ -117,6 +119,11 @@ fun AppRoot(preferences: AppPreferences, app: AppViewModel = viewModel()) {
                             onSignedOut = { app.signedOut(current.server) },
                             onNicknameChanged = { app.nicknameChanged(current.server, it) },
                         )
+                    }
+                },
+                githubData = {
+                    viewModel(key = "github-data:${current.server.id}:${current.server.origin}") {
+                        GitHubDataViewModel(HttpGitHubDataApi(app.client(current.server)), onSignedOut = { app.signedOut(current.server) })
                     }
                 },
                 preferences = preferences,

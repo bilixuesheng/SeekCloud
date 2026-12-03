@@ -38,6 +38,8 @@ const SHARED = [
   "nickname.",
   "password.",
   "twoFactor.",
+  "aiLabels.",
+  "data.",
   "setup.newPassword",
   "sessionList.",
   "session.",
