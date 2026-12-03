@@ -63,6 +63,10 @@ export const appZh = {
   // 会话列表（#124）：分类的名字、空白页、状态的说法用网页目录里的（sidebar_*、session_list_*、status_*）
   sessions_offline: "连接已断开，正在重连…",
   drawer_account_menu: "账户菜单",
+
+  // 设置的"账户"（#181）：别的说法用网页目录里的（account_*、device_*、nickname_*、password_*、two_factor_*）
+  authenticator_open: "在验证器 App 中打开",
+  authenticator_missing: "未找到验证器 App，请复制密钥后在验证器中手动添加。",
   sessions_clear_search: "清除搜索",
   sessions_expand: "展开",
   sessions_collapse: "收起",

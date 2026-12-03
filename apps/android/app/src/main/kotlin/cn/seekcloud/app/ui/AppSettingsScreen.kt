@@ -76,6 +76,8 @@ import cn.seekcloud.app.R
 import cn.seekcloud.app.net.SavedServer
 import cn.seekcloud.app.net.errorTexts
 import cn.seekcloud.app.net.failureText
+import cn.seekcloud.app.settings.AccountViewModel
+import cn.seekcloud.app.settings.AccountMessage
 import cn.seekcloud.app.settings.AppPreferences
 import cn.seekcloud.app.settings.SettingsViewModel
 import cn.seekcloud.app.settings.SiteSetting
@@ -83,7 +85,7 @@ import cn.seekcloud.app.settings.SiteSettingsUi
 import cn.seekcloud.app.settings.ThemeMode
 
 /** 设置里的几页：分类列表，和点进去的每一类。 */
-enum class SettingsPage { Home, General, Sessions, About }
+enum class SettingsPage { Home, General, Account, Sessions, About }
 
 /**
  * 底栏的"设置"（#181，照网页的设置窗口分类）：先是分类列表，点进去是每一类。主站的设置每次进来、从别处回到 App 时
@@ -94,6 +96,7 @@ enum class SettingsPage { Home, General, Sessions, About }
 fun SettingsRoute(
     server: SavedServer,
     viewModel: SettingsViewModel,
+    account: AccountViewModel,
     preferences: AppPreferences,
     render: GlassRender,
     onSwitchServer: () -> Unit,
@@ -114,6 +117,18 @@ fun SettingsRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(failureText(it, resources.errorTexts())) }
     }
+    val accountUi by account.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(account) {
+        account.messages.collect { message ->
+            val text = when (message) {
+                is AccountMessage.Done -> resources.getString(message.text, message.arg)
+                is AccountMessage.Failed -> failureText(message.error, resources.errorTexts())
+            }
+            snackbar.showSnackbar(text)
+        }
+    }
+    // 进"账户"时重新读（在网页上改过、别的设备登录过也看得到）
+    LaunchedEffect(page) { if (page == SettingsPage.Account) account.refresh() }
     if (page != SettingsPage.Home) BackHandler { page = SettingsPage.Home }
     val animationsOff = rememberAnimationsOff()
     AnimatedContent(
@@ -148,6 +163,9 @@ fun SettingsRoute(
             SettingsPage.Sessions -> SettingsSubpage(stringResource(R.string.settings_section_sessions), back, snackbar, bottomInset) {
                 SessionSettings(ui, viewModel)
             }
+            SettingsPage.Account -> SettingsSubpage(stringResource(R.string.settings_section_account), back, snackbar, bottomInset) {
+                AccountSettings(accountUi, account, onSignOut)
+            }
             SettingsPage.About -> SettingsSubpage(stringResource(R.string.settings_about), back, snackbar, bottomInset) {
                 AboutSection()
             }
@@ -177,6 +195,7 @@ private fun SettingsHome(
         SettingsColumn(Modifier.padding(padding), bottomInset) {
             // 主站的设置（每台主站各是各的）
             CategoryRow(R.drawable.ic_tune, stringResource(R.string.settings_section_general)) { onOpen(SettingsPage.General) }
+            CategoryRow(R.drawable.ic_person, stringResource(R.string.settings_section_account)) { onOpen(SettingsPage.Account) }
             // 主站比 App 旧、没有这一项时不显示
             if (!ui.grace.missing || !ui.idle.missing || !ui.reclaim.missing) {
                 CategoryRow(R.drawable.ic_chat_bubble, stringResource(R.string.settings_section_sessions)) { onOpen(SettingsPage.Sessions) }
@@ -458,7 +477,7 @@ private fun AboutSection() {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
@@ -468,7 +487,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SectionDivider() {
+internal fun SectionDivider() {
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 

@@ -46,6 +46,8 @@
     <string name="switch_server">更换服务器</string>
     <string name="sessions_offline">连接已断开，正在重连…</string>
     <string name="drawer_account_menu">账户菜单</string>
+    <string name="authenticator_open">在验证器 App 中打开</string>
+    <string name="authenticator_missing">未找到验证器 App，请复制密钥后在验证器中手动添加。</string>
     <string name="sessions_clear_search">清除搜索</string>
     <string name="sessions_expand">展开</string>
     <string name="sessions_collapse">收起</string>
@@ -104,6 +106,16 @@
     <string name="common_save" tools:ignore="UnusedResources">保存</string>
     <string name="common_dismiss" tools:ignore="UnusedResources">关闭通知</string>
     <string name="legal_licenses" tools:ignore="UnusedResources">开源声明</string>
+    <string name="setup_new_password" tools:ignore="UnusedResources">新密码（至少 8 位）</string>
+    <string name="two_factor_title" tools:ignore="UnusedResources">两步验证</string>
+    <string name="two_factor_enter_code" tools:ignore="UnusedResources">请输入验证器 App 中显示的 6 位验证码。</string>
+    <string name="two_factor_enter_recovery" tools:ignore="UnusedResources">请输入一个恢复码。每个恢复码只能使用一次。</string>
+    <string name="two_factor_code" tools:ignore="UnusedResources">验证码</string>
+    <string name="two_factor_recovery_code" tools:ignore="UnusedResources">恢复码</string>
+    <string name="two_factor_submit" tools:ignore="UnusedResources">验证并登录</string>
+    <string name="two_factor_use_code" tools:ignore="UnusedResources">使用验证码</string>
+    <string name="two_factor_use_recovery" tools:ignore="UnusedResources">使用恢复码</string>
+    <string name="two_factor_recovery_help" tools:ignore="UnusedResources">恢复码也无法使用时，可在服务器的 apps/site 目录中运行 %1$s，同时关闭两步验证。</string>
     <string name="error_network" tools:ignore="UnusedResources">网络异常，请稍后重试。</string>
     <string name="error_wrong_password" tools:ignore="UnusedResources">密码错误。</string>
     <string name="error_wrong_code" tools:ignore="UnusedResources">验证码错误。</string>
@@ -409,9 +421,64 @@
     <string name="account_logout_all" tools:ignore="UnusedResources">在所有设备上退出</string>
     <string name="account_logout_all_hint" tools:ignore="UnusedResources">包括当前设备。如怀疑账户被他人登录，请使用此功能。</string>
     <string name="account_licenses_hint" tools:ignore="UnusedResources">云上求索使用的开源软件及其许可证，请参阅 %1$s。</string>
+    <string name="device_android" tools:ignore="UnusedResources">安卓设备</string>
+    <string name="device_browser" tools:ignore="UnusedResources">浏览器</string>
+    <string name="device_logout_current_title" tools:ignore="UnusedResources">退出当前设备？</string>
+    <string name="device_logout_title" tools:ignore="UnusedResources">退出“%1$s”？</string>
+    <string name="device_logout_current_body" tools:ignore="UnusedResources">退出后需要重新输入密码才能登录。</string>
+    <string name="device_logout_body" tools:ignore="UnusedResources">该设备将立即退出登录，正在打开的页面也会断开。</string>
+    <string name="device_logout" tools:ignore="UnusedResources">退出</string>
+    <string name="device_logged_out" tools:ignore="UnusedResources">已退出“%1$s”。</string>
+    <string name="device_current" tools:ignore="UnusedResources">当前设备</string>
+    <string name="device_app" tools:ignore="UnusedResources">安卓 App</string>
+    <string name="device_web" tools:ignore="UnusedResources">网页</string>
+    <string name="device_last_used" tools:ignore="UnusedResources">%1$s · 最后使用于 %2$s</string>
+    <string name="device_signed_in" tools:ignore="UnusedResources">%1$s · 登录于 %2$s</string>
+    <string name="nickname_unset" tools:ignore="UnusedResources">未设置</string>
+    <string name="nickname_hint" tools:ignore="UnusedResources">云上求索称呼你时使用的名字。</string>
+    <string name="nickname_label" tools:ignore="UnusedResources">昵称（最多 20 个字）</string>
     <string name="common_change" tools:ignore="UnusedResources">修改</string>
     <string name="common_set" tools:ignore="UnusedResources">设置</string>
     <string name="common_continue" tools:ignore="UnusedResources">继续</string>
+    <string name="password_mismatch" tools:ignore="UnusedResources">两次输入的新密码不一致。</string>
+    <string name="password_changed" tools:ignore="UnusedResources">密码已修改，其他设备已退出登录。</string>
+    <string name="password_admin" tools:ignore="UnusedResources">管理员密码</string>
+    <string name="password_hint" tools:ignore="UnusedResources">修改后，其他设备将退出登录。</string>
+    <string name="password_title" tools:ignore="UnusedResources">修改管理员密码</string>
+    <string name="password_modal_hint" tools:ignore="UnusedResources">修改后，当前设备保持登录，其他设备将退出登录。</string>
+    <string name="password_current" tools:ignore="UnusedResources">当前密码</string>
+    <string name="password_confirm" tools:ignore="UnusedResources">确认新密码</string>
+    <string name="password_submit" tools:ignore="UnusedResources">修改密码</string>
+    <string name="two_factor_code_or_recovery" tools:ignore="UnusedResources">验证码或恢复码</string>
+    <string name="two_factor_expired" tools:ignore="UnusedResources">设置已超时，请重新输入密码。</string>
+    <string name="two_factor_wrong_code_hint" tools:ignore="UnusedResources">验证码错误。如果多次输入仍然错误，请检查服务器的时间是否准确。</string>
+    <string name="two_factor_enabled" tools:ignore="UnusedResources">两步验证已开启。</string>
+    <string name="two_factor_disabled" tools:ignore="UnusedResources">两步验证已关闭。</string>
+    <string name="two_factor_regenerated" tools:ignore="UnusedResources">已生成新的恢复码，旧的恢复码已作废。</string>
+    <plurals name="two_factor_on_low" tools:ignore="UnusedResources">
+        <item quantity="other">已开启，恢复码仅剩 %1$d 个，建议重新生成</item>
+    </plurals>
+    <plurals name="two_factor_on" tools:ignore="UnusedResources">
+        <item quantity="other">已开启，恢复码剩余 %1$d 个</item>
+    </plurals>
+    <string name="two_factor_off_hint" tools:ignore="UnusedResources">登录时除密码外，还需输入验证器 App 生成的验证码。</string>
+    <string name="two_factor_enable_title" tools:ignore="UnusedResources">开启两步验证</string>
+    <string name="two_factor_save_codes" tools:ignore="UnusedResources">保存恢复码</string>
+    <string name="two_factor_disable_title" tools:ignore="UnusedResources">关闭两步验证</string>
+    <string name="two_factor_regenerate_title" tools:ignore="UnusedResources">重新生成恢复码</string>
+    <string name="two_factor_app" tools:ignore="UnusedResources">验证器 App</string>
+    <string name="two_factor_turn_off" tools:ignore="UnusedResources">关闭</string>
+    <string name="two_factor_turn_on" tools:ignore="UnusedResources">开启</string>
+    <string name="two_factor_scan_hint" tools:ignore="UnusedResources">请使用验证器 App（如 Google Authenticator、Microsoft Authenticator、1Password）扫描二维码，或手动输入密钥，然后填写 App 中显示的 6 位验证码。</string>
+    <string name="two_factor_confirm_enable" tools:ignore="UnusedResources">确认开启</string>
+    <string name="two_factor_disable_hint" tools:ignore="UnusedResources">关闭后，登录时只需输入密码，恢复码全部作废。</string>
+    <string name="two_factor_regenerate" tools:ignore="UnusedResources">重新生成</string>
+    <string name="two_factor_qr" tools:ignore="UnusedResources">两步验证的二维码</string>
+    <string name="two_factor_secret" tools:ignore="UnusedResources">密钥</string>
+    <string name="two_factor_copy_secret" tools:ignore="UnusedResources">复制密钥</string>
+    <string name="two_factor_codes_hint" tools:ignore="UnusedResources">请将以下恢复码保存在安全的地方。无法使用验证器 App 时，可用恢复码代替验证码登录；每个恢复码只能使用一次，此后不会再显示。</string>
+    <string name="two_factor_copy_codes" tools:ignore="UnusedResources">复制恢复码</string>
+    <string name="two_factor_saved" tools:ignore="UnusedResources">我已保存</string>
     <string name="session_settings_idle" tools:ignore="UnusedResources">闲置多久后休眠沙箱</string>
     <string name="session_settings_idle_hint" tools:ignore="UnusedResources">会话等待回复超过此时长，且沙箱中没有仍在运行的后台命令时，沙箱将停止运行，文件保留。再次发送消息时沙箱自动启动，此前运行的进程（如开发服务器）需要重新启动。</string>
     <string name="session_settings_reclaim" tools:ignore="UnusedResources">休眠多久后回收沙箱</string>

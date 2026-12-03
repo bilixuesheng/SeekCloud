@@ -57,6 +57,10 @@ export const appEn: AppCatalog = {
 
   sessions_offline: "Disconnected. Reconnecting…",
   drawer_account_menu: "Account menu",
+
+  authenticator_open: "Open in authenticator app",
+  authenticator_missing:
+    "No authenticator app found. Copy the key and add it in your authenticator manually.",
   sessions_clear_search: "Clear search",
   sessions_expand: "Expand",
   sessions_collapse: "Collapse",

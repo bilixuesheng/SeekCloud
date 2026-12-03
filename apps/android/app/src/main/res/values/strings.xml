@@ -46,6 +46,8 @@
     <string name="switch_server">Switch server</string>
     <string name="sessions_offline">Disconnected. Reconnecting…</string>
     <string name="drawer_account_menu">Account menu</string>
+    <string name="authenticator_open">Open in authenticator app</string>
+    <string name="authenticator_missing">No authenticator app found. Copy the key and add it in your authenticator manually.</string>
     <string name="sessions_clear_search">Clear search</string>
     <string name="sessions_expand">Expand</string>
     <string name="sessions_collapse">Collapse</string>
@@ -104,6 +106,16 @@
     <string name="common_save" tools:ignore="UnusedResources">Save</string>
     <string name="common_dismiss" tools:ignore="UnusedResources">Dismiss notification</string>
     <string name="legal_licenses" tools:ignore="UnusedResources">Open-source notices</string>
+    <string name="setup_new_password" tools:ignore="UnusedResources">New password (at least 8 characters)</string>
+    <string name="two_factor_title" tools:ignore="UnusedResources">Two-step verification</string>
+    <string name="two_factor_enter_code" tools:ignore="UnusedResources">Enter the 6-digit code shown in your authenticator app.</string>
+    <string name="two_factor_enter_recovery" tools:ignore="UnusedResources">Enter a recovery code. Each recovery code works once.</string>
+    <string name="two_factor_code" tools:ignore="UnusedResources">Code</string>
+    <string name="two_factor_recovery_code" tools:ignore="UnusedResources">Recovery code</string>
+    <string name="two_factor_submit" tools:ignore="UnusedResources">Verify and sign in</string>
+    <string name="two_factor_use_code" tools:ignore="UnusedResources">Use a code</string>
+    <string name="two_factor_use_recovery" tools:ignore="UnusedResources">Use a recovery code</string>
+    <string name="two_factor_recovery_help" tools:ignore="UnusedResources">If no recovery code works, run %1$s in apps/site on the server. This also turns off two-step verification.</string>
     <string name="error_network" tools:ignore="UnusedResources">Network error. Try again later.</string>
     <string name="error_wrong_password" tools:ignore="UnusedResources">Incorrect password.</string>
     <string name="error_wrong_code" tools:ignore="UnusedResources">Incorrect code.</string>
@@ -422,9 +434,66 @@
     <string name="account_logout_all" tools:ignore="UnusedResources">Sign out on all devices</string>
     <string name="account_logout_all_hint" tools:ignore="UnusedResources">Includes this device. Use this if you suspect someone else has signed in.</string>
     <string name="account_licenses_hint" tools:ignore="UnusedResources">For the open-source software SeekCloud uses and its licenses, see %1$s.</string>
+    <string name="device_android" tools:ignore="UnusedResources">Android device</string>
+    <string name="device_browser" tools:ignore="UnusedResources">Browser</string>
+    <string name="device_logout_current_title" tools:ignore="UnusedResources">Sign out of this device?</string>
+    <string name="device_logout_title" tools:ignore="UnusedResources">Sign out “%1$s”?</string>
+    <string name="device_logout_current_body" tools:ignore="UnusedResources">You will need the password to sign in again.</string>
+    <string name="device_logout_body" tools:ignore="UnusedResources">The device is signed out immediately, and its open pages are disconnected.</string>
+    <string name="device_logout" tools:ignore="UnusedResources">Sign out</string>
+    <string name="device_logged_out" tools:ignore="UnusedResources">Signed out “%1$s”.</string>
+    <string name="device_current" tools:ignore="UnusedResources">This device</string>
+    <string name="device_app" tools:ignore="UnusedResources">Android app</string>
+    <string name="device_web" tools:ignore="UnusedResources">Web</string>
+    <string name="device_last_used" tools:ignore="UnusedResources">%1$s · Last used %2$s</string>
+    <string name="device_signed_in" tools:ignore="UnusedResources">%1$s · Signed in %2$s</string>
+    <string name="nickname_unset" tools:ignore="UnusedResources">Not set</string>
+    <string name="nickname_hint" tools:ignore="UnusedResources">The name SeekCloud uses for you.</string>
+    <string name="nickname_label" tools:ignore="UnusedResources">Nickname (up to 20 characters)</string>
     <string name="common_change" tools:ignore="UnusedResources">Change</string>
     <string name="common_set" tools:ignore="UnusedResources">Set</string>
     <string name="common_continue" tools:ignore="UnusedResources">Continue</string>
+    <string name="password_mismatch" tools:ignore="UnusedResources">The new passwords do not match.</string>
+    <string name="password_changed" tools:ignore="UnusedResources">Password changed. Other devices have been signed out.</string>
+    <string name="password_admin" tools:ignore="UnusedResources">Admin password</string>
+    <string name="password_hint" tools:ignore="UnusedResources">Other devices are signed out after a change.</string>
+    <string name="password_title" tools:ignore="UnusedResources">Change admin password</string>
+    <string name="password_modal_hint" tools:ignore="UnusedResources">This device stays signed in. Other devices are signed out.</string>
+    <string name="password_current" tools:ignore="UnusedResources">Current password</string>
+    <string name="password_confirm" tools:ignore="UnusedResources">Confirm new password</string>
+    <string name="password_submit" tools:ignore="UnusedResources">Change password</string>
+    <string name="two_factor_code_or_recovery" tools:ignore="UnusedResources">Code or recovery code</string>
+    <string name="two_factor_expired" tools:ignore="UnusedResources">Setup timed out. Enter your password again.</string>
+    <string name="two_factor_wrong_code_hint" tools:ignore="UnusedResources">Incorrect code. If it keeps failing, check that the server\'s clock is accurate.</string>
+    <string name="two_factor_enabled" tools:ignore="UnusedResources">Two-step verification is on.</string>
+    <string name="two_factor_disabled" tools:ignore="UnusedResources">Two-step verification is off.</string>
+    <string name="two_factor_regenerated" tools:ignore="UnusedResources">New recovery codes generated. The old ones no longer work.</string>
+    <plurals name="two_factor_on_low" tools:ignore="UnusedResources">
+        <item quantity="one">On. Only %1$d recovery code left. Generate new ones.</item>
+        <item quantity="other">On. Only %1$d recovery codes left. Generate new ones.</item>
+    </plurals>
+    <plurals name="two_factor_on" tools:ignore="UnusedResources">
+        <item quantity="one">On. %1$d recovery code left</item>
+        <item quantity="other">On. %1$d recovery codes left</item>
+    </plurals>
+    <string name="two_factor_off_hint" tools:ignore="UnusedResources">Signing in requires a code from an authenticator app in addition to the password.</string>
+    <string name="two_factor_enable_title" tools:ignore="UnusedResources">Turn on two-step verification</string>
+    <string name="two_factor_save_codes" tools:ignore="UnusedResources">Save recovery codes</string>
+    <string name="two_factor_disable_title" tools:ignore="UnusedResources">Turn off two-step verification</string>
+    <string name="two_factor_regenerate_title" tools:ignore="UnusedResources">Regenerate recovery codes</string>
+    <string name="two_factor_app" tools:ignore="UnusedResources">Authenticator app</string>
+    <string name="two_factor_turn_off" tools:ignore="UnusedResources">Turn off</string>
+    <string name="two_factor_turn_on" tools:ignore="UnusedResources">Turn on</string>
+    <string name="two_factor_scan_hint" tools:ignore="UnusedResources">Scan the QR code with an authenticator app (such as Google Authenticator, Microsoft Authenticator or 1Password), or enter the key manually. Then enter the 6-digit code the app shows.</string>
+    <string name="two_factor_confirm_enable" tools:ignore="UnusedResources">Turn on</string>
+    <string name="two_factor_disable_hint" tools:ignore="UnusedResources">After turning it off, signing in needs only the password, and all recovery codes stop working.</string>
+    <string name="two_factor_regenerate" tools:ignore="UnusedResources">Regenerate</string>
+    <string name="two_factor_qr" tools:ignore="UnusedResources">QR code for two-step verification</string>
+    <string name="two_factor_secret" tools:ignore="UnusedResources">Key</string>
+    <string name="two_factor_copy_secret" tools:ignore="UnusedResources">Copy key</string>
+    <string name="two_factor_codes_hint" tools:ignore="UnusedResources">Keep these recovery codes somewhere safe. When you cannot use the authenticator app, sign in with a recovery code instead. Each code works once, and the codes will not be shown again.</string>
+    <string name="two_factor_copy_codes" tools:ignore="UnusedResources">Copy recovery codes</string>
+    <string name="two_factor_saved" tools:ignore="UnusedResources">I have saved them</string>
     <string name="session_settings_idle" tools:ignore="UnusedResources">Put idle sandboxes to sleep after</string>
     <string name="session_settings_idle_hint" tools:ignore="UnusedResources">When a session has been waiting for a reply this long and nothing is still running in the background, its sandbox stops and keeps its files. Sending a message starts it again; processes that were running, such as dev servers, need to be started again.</string>
     <string name="session_settings_reclaim" tools:ignore="UnusedResources">Reclaim sleeping sandboxes after</string>

@@ -11,6 +11,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,6 +44,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cn.seekcloud.app.settings.AppPreferences
 import cn.seekcloud.app.ui.GLASS_TAB_BAR_TAG
 import cn.seekcloud.app.ui.SIDEBAR_TAG
+import java.nio.ByteBuffer
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -668,6 +673,76 @@ class AppUiTest {
             putSetting(siteB, "sandbox-idle", """{"minutes":5}""")
             putSetting(siteB, "sandbox-reclaim", """{"days":7}""")
         }
+    }
+
+    @Test
+    fun accountNicknameTwoFactorAndDevices() {
+        launch()
+        connect(siteB)
+        signIn()
+        try {
+            openSettings()
+            tap(s(R.string.settings_section_account))
+            // 登录着的设备：这一台标着"当前设备"
+            waitFor(s(R.string.account_sessions))
+            waitFor(s(R.string.device_current))
+
+            // 昵称（第一行的"设置"或"修改"）
+            val nickname = "Tester ${System.nanoTime() % 10_000}"
+            rule.onAllNodes((hasText(s(R.string.common_set)) or hasText(s(R.string.common_change))) and hasClickAction())
+                .onFirst().performClick()
+            type(nickname)
+            tapInDialog(s(R.string.common_save))
+            waitFor(nickname)
+
+            // 开启两步验证：输密码，拿到密钥，按主站的时钟算一个验证码填进去，恢复码只显示这一次
+            tap(s(R.string.two_factor_turn_on))
+            type(password)
+            tapInDialog(s(R.string.common_continue))
+            waitFor(s(R.string.two_factor_secret))
+            val secret = rule.onAllNodes(hasAnyAncestor(isDialog())).fetchSemanticsNodes()
+                .flatMap { node -> node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } }
+                .first { Regex("^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$").matches(it) }
+            type(totp(secret, siteNow(siteB)))
+            tapInDialog(s(R.string.two_factor_confirm_enable))
+            waitFor(s(R.string.two_factor_save_codes))
+            tapInDialog(s(R.string.two_factor_saved))
+            waitFor(context.resources.getQuantityString(R.plurals.two_factor_on, 10, 10))
+        } finally {
+            // 几个测试共用这台假主站：两步验证开着，别的测试就登录不了
+            OkHttpClient().newCall(
+                Request.Builder().url("$siteB/__test/two-factor-off").post("{}".toRequestBody(JSON)).build(),
+            ).execute().close()
+        }
+    }
+
+    /** 假主站的时钟（假时钟，两步验证按它核对验证码）。 */
+    private fun siteNow(site: String): Long =
+        OkHttpClient().newCall(Request.Builder().url("$site/__test/now").build()).execute().use { response ->
+            Regex("\\d+").find(response.body.string())!!.value.toLong()
+        }
+
+    /** RFC 6238 的验证码（HMAC-SHA1、30 秒一步、6 位，和主站的 auth/totp.ts 一样）。密钥是 base32，可以带空格。 */
+    private fun totp(secret: String, timeMs: Long): String {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        val bytes = java.io.ByteArrayOutputStream()
+        var buffer = 0
+        var bits = 0
+        for (c in secret.replace(" ", "").uppercase().trimEnd('=')) {
+            buffer = (buffer shl 5) or alphabet.indexOf(c)
+            bits += 5
+            if (bits >= 8) {
+                bytes.write((buffer shr (bits - 8)) and 0xff)
+                bits -= 8
+            }
+        }
+        val mac = Mac.getInstance("HmacSHA1")
+        mac.init(SecretKeySpec(bytes.toByteArray(), "HmacSHA1"))
+        val hash = mac.doFinal(ByteBuffer.allocate(8).putLong(timeMs / 30_000).array())
+        val offset = hash[hash.size - 1].toInt() and 0xf
+        val value = ((hash[offset].toInt() and 0x7f) shl 24) or ((hash[offset + 1].toInt() and 0xff) shl 16) or
+            ((hash[offset + 2].toInt() and 0xff) shl 8) or (hash[offset + 3].toInt() and 0xff)
+        return "%06d".format(value % 1_000_000)
     }
 
     /** 主站上一项设置现在的值（JSON）。 */
