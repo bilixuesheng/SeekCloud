@@ -2292,6 +2292,12 @@ input:not([type="range"]):focus {
   color: var(--muted);
 }
 
+/* 大一号的图标（月亮）缩到一行里的大小；小的（圆点）不放大 */
+.session-info-icon > svg {
+  max-width: 14px;
+  max-height: 14px;
+}
+
 .session-info-label {
   flex-shrink: 0;
   width: 2.5em;

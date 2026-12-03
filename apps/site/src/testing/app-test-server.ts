@@ -2,7 +2,8 @@ import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
 import type { AgentEvent, RepoDiff } from "@seekcloud/protocol";
 import { desc, eq } from "drizzle-orm";
-import { sessionRepos, sessions, turns } from "../server/db/schema";
+import { disableTotp } from "../server/auth/two-factor";
+import { sessionRepos, sessions, turns, users } from "../server/db/schema";
 import { adminSettings, type SettingKey } from "../server/settings";
 import { createTemplateDatabase, dropTemplateDatabase } from "./database";
 import { createTestApp } from "./test-app";
@@ -20,6 +21,8 @@ import { createTestApp } from "./test-app";
  * 报一份对比基础分支的改动（改动面板用）；会话还没有这些仓库时一起挂上（假主站没关联 GitHub，发起的会话不带仓库）。
  * `POST /__test/lock`（`{ "keys": ["default_effort", ...] }`）让设置规则不许改这几项（写的时候回 403
  * setting_locked，下游的设置规则会这样），空数组解除。
+ * `GET /__test/now` 是这台主站的时钟（假时钟，界面测试按它算两步验证的验证码）；`POST /__test/two-factor-off`
+ * 关掉管理员的两步验证（开过两步验证的测试收尾用，几个测试共用这台主站，开着别的测试就登录不了）。
  *
  * 用法（在 apps/site 里）：pnpm app-test-server [台数，默认 2]；要一个 PostgreSQL（同主站的测试）。
  */
@@ -57,6 +60,14 @@ for (let i = 0; i < count; i++) {
       const body = (await req.json()) as { keys: SettingKey[] };
       locked.clear();
       for (const key of body.keys) locked.add(key);
+      return new Response(null, { status: 204 });
+    }
+    if (url.pathname === "/__test/now" && req.method === "GET") {
+      return Response.json({ now: t.clock.now().getTime() });
+    }
+    if (url.pathname === "/__test/two-factor-off" && req.method === "POST") {
+      for (const user of await t.db.select({ id: users.id }).from(users))
+        await disableTotp(t, user.id);
       return new Response(null, { status: 204 });
     }
     if (url.pathname === "/__test/diff" && req.method === "POST") {

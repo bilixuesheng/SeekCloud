@@ -62,7 +62,12 @@ export const appZh = {
 
   // 会话列表（#124）：分类的名字、空白页、状态的说法用网页目录里的（sidebar_*、session_list_*、status_*）
   sessions_offline: "连接已断开，正在重连…",
-  sessions_more: "更多选项",
+  drawer_account_menu: "账户菜单",
+
+  // 设置的"账户"（#181）：别的说法用网页目录里的（account_*、device_*、nickname_*、password_*、two_factor_*）
+  authenticator_open: "在验证器 App 中打开",
+  export_saved: "导出的数据已保存。",
+  authenticator_missing: "未找到验证器 App，请复制密钥后在验证器中手动添加。",
   sessions_clear_search: "清除搜索",
   sessions_expand: "展开",
   sessions_collapse: "收起",
@@ -97,7 +102,7 @@ export const appZh = {
   link_open_confirm: "打开",
 
   // 底部标签栏和 App 的设置（#178；设置的其余分类是 #181）
-  tabs_sessions: "会话",
+  drawer_open: "打开会话列表",
   tabs_settings: "设置",
   settings_title: "设置",
   settings_glass: "玻璃效果",
@@ -109,7 +114,8 @@ export const appZh = {
     "此设备显示为毛玻璃（安卓 13 以下、省电模式或画面跟不上时），两版看起来一样。",
   settings_server: "服务器",
   settings_web: "在网页上打开设置",
-  settings_web_hint: "账户、GitHub、模型等设置暂时在网页上修改。",
+  settings_web_hint: "模型列表、模型选项和通行密钥等设置暂时在网页上修改。",
+  settings_models_web_hint: "添加、移除和调整模型，修改模型选项，暂时在网页上进行。",
   settings_appearance_hint: "外观和玻璃效果只对这台设备上的 App 生效。",
   settings_app: "App",
   settings_about: "关于",

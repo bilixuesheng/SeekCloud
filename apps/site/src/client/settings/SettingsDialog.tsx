@@ -21,7 +21,7 @@ import { toast, useErrorToast } from "../ui/toast";
 import { DEFAULT_EFFORT, LANGUAGE } from "./GeneralSettings";
 import { MODEL_PROVIDERS } from "./ModelSettings";
 import { PasskeySection } from "./PasskeySettings";
-import { HOST_OFFLINE_GRACE } from "./SessionSettings";
+import { HOST_OFFLINE_GRACE, SANDBOX_IDLE, SANDBOX_RECLAIM } from "./SessionSettings";
 import { CodeField, TwoFactorRow, useTwoFactor } from "./TwoFactorSettings";
 
 /** 设置窗口里各分类用到的接口。 */
@@ -81,6 +81,8 @@ export function SettingsDialog({
       ME,
       EXPORTS,
       HOST_OFFLINE_GRACE,
+      SANDBOX_IDLE,
+      SANDBOX_RECLAIM,
       MODEL_PROVIDERS,
     ]);
   }, []);

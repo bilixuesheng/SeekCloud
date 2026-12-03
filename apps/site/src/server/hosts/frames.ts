@@ -133,6 +133,12 @@ const HostEventShape = z.discriminatedUnion("type", [
       .max(50),
   }),
   z.object({ type: z.literal("sandbox.failed"), sessionId: Id, error: SafeErrorShape }),
+  z.object({ type: z.literal("sandbox.slept"), sessionId: Id }),
+  z.object({
+    type: z.literal("sandbox.busy"),
+    sessionId: Id,
+    jobs: z.number().int().min(0).max(100_000),
+  }),
   z.object({ type: z.literal("agent"), sessionId: Id, turnId: Id, event: AgentEventShape }),
   z.object({
     type: z.literal("progress"),

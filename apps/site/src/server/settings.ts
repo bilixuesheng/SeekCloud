@@ -30,6 +30,24 @@ export const HostOfflineGraceValue = z
     error: "不支持这个时长",
   });
 
+/** 会话等待回复多久以后让沙箱休眠（#32）。单位是分钟。 */
+export const SANDBOX_IDLE_CHOICES = [5, 10, 15, 30, 60] as const;
+export const SandboxIdleValue = z
+  .number()
+  .int()
+  .refine((v) => (SANDBOX_IDLE_CHOICES as readonly number[]).includes(v), {
+    error: "不支持这个时长",
+  });
+
+/** 沙箱休眠多久以后回收（删掉沙箱和它的文件，#32）。单位是天。 */
+export const SANDBOX_RECLAIM_CHOICES = [1, 3, 7, 14, 30] as const;
+export const SandboxReclaimValue = z
+  .number()
+  .int()
+  .refine((v) => (SANDBOX_RECLAIM_CHOICES as readonly number[]).includes(v), {
+    error: "不支持这个时长",
+  });
+
 /** 主站前面有几层反向代理（#94）。 */
 export const ProxyHopsValue = z.number().int().min(0).max(5);
 
@@ -47,6 +65,16 @@ export const SETTINGS = {
    * 运行器还在跑，重连以后事件按序号补上，回合可以接着走；网络不稳的部署可以放长一点。
    */
   host_offline_grace: { shape: HostOfflineGraceValue, fallback: 120 as number },
+  /**
+   * 会话等待回复满这么多分钟、沙箱里没有后台命令在跑，就让沙箱休眠（#32）：停下沙箱，文件留着，
+   * 再发消息时启动原来的沙箱接着用。照 Claude Code 网页版，闲置几分钟就暂停。
+   */
+  sandbox_idle_minutes: { shape: SandboxIdleValue, fallback: 5 as number },
+  /**
+   * 沙箱休眠满这么多天就回收（#32）：删掉沙箱和它的文件。代码在回合结束时已经提交、推到会话分支，
+   * 再发消息时从会话分支重新克隆、放回对话记录，接着聊。宿主机磁盘超过 80% 时不等满这个时长，先回收休眠最久的。
+   */
+  sandbox_reclaim_days: { shape: SandboxReclaimValue, fallback: 7 as number },
   /**
    * 平台自己发起的模型调用（判断是否在等输入这些，#140）用哪个模型。"auto" 是自动：用模型列表里最省的那个。
    */

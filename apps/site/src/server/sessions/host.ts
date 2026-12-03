@@ -19,4 +19,15 @@ export interface HostLink {
   verifyCredential(token: string): { id: string; name: string } | undefined;
   /** 这个会话是不是在这台宿主机上：宿主机只能替自己名下的会话转发请求。 */
   owns(hostId: string, sessionId: string): Promise<boolean>;
+  /**
+   * 连着的宿主机最近一次报上来的磁盘用量（#32：超过 80% 时先回收它上面休眠最久的沙箱）。
+   * used 是 0 到 1 之间的比例，reportedAt 是主站收到这份报告的时间。没有报告的宿主机不列。
+   */
+  diskUsage?(): HostDiskUsage[];
+}
+
+export interface HostDiskUsage {
+  hostId: string;
+  used: number;
+  reportedAt: Date;
 }

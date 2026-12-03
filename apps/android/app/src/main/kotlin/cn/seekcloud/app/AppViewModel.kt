@@ -120,6 +120,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logout(server: SavedServer) = go { flow.logout(server) }
 
+    /** 设置里改了昵称（#181）：侧栏和新会话页的问候语跟着换。 */
+    fun nicknameChanged(server: SavedServer, nickname: String?) {
+        val current = _screen.value
+        if (current is Screen.Home && current.server.id == server.id) _screen.value = current.copy(nickname = nickname)
+    }
+
     /** 别处的请求说这台设备没登录了（令牌被吊销）。 */
     fun signedOut(server: SavedServer) = show(flow.signedOut(server))
 

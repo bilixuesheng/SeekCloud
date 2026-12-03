@@ -18,6 +18,12 @@ import cn.seekcloud.app.AppViewModel
 import cn.seekcloud.app.Screen
 import cn.seekcloud.app.connect.ConnectRoute
 import cn.seekcloud.app.net.PreferencesStore
+import cn.seekcloud.app.settings.ModelsViewModel
+import cn.seekcloud.app.settings.HttpModelsApi
+import cn.seekcloud.app.settings.HttpGitHubDataApi
+import cn.seekcloud.app.settings.GitHubDataViewModel
+import cn.seekcloud.app.settings.HttpAccountApi
+import cn.seekcloud.app.settings.AccountViewModel
 import cn.seekcloud.app.settings.AppPreferences
 import cn.seekcloud.app.settings.HttpSiteSettings
 import cn.seekcloud.app.settings.SettingsViewModel
@@ -106,6 +112,25 @@ fun AppRoot(preferences: AppPreferences, app: AppViewModel = viewModel()) {
                 settings = {
                     viewModel(key = "settings:${current.server.id}:${current.server.origin}") {
                         SettingsViewModel(HttpSiteSettings(app.client(current.server)), onSignedOut = { app.signedOut(current.server) })
+                    }
+                },
+                account = {
+                    viewModel(key = "account:${current.server.id}:${current.server.origin}") {
+                        AccountViewModel(
+                            HttpAccountApi(app.client(current.server)),
+                            onSignedOut = { app.signedOut(current.server) },
+                            onNicknameChanged = { app.nicknameChanged(current.server, it) },
+                        )
+                    }
+                },
+                models = {
+                    viewModel(key = "models:${current.server.id}:${current.server.origin}") {
+                        ModelsViewModel(HttpModelsApi(app.client(current.server)), onSignedOut = { app.signedOut(current.server) })
+                    }
+                },
+                githubData = {
+                    viewModel(key = "github-data:${current.server.id}:${current.server.origin}") {
+                        GitHubDataViewModel(HttpGitHubDataApi(app.client(current.server)), onSignedOut = { app.signedOut(current.server) })
                     }
                 },
                 preferences = preferences,

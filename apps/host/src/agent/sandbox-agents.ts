@@ -2,6 +2,7 @@ import { type HostEvent, MAX_AGENT_ARCHIVE_BASE64 } from "@seekcloud/protocol";
 import type { GitSessions } from "../git-proxy/sessions";
 import { type SandboxGit, sandboxGitEnv, WORKSPACE, workspaceDirs } from "../sandbox/provision";
 import type { Sandboxes } from "../sandbox/sandboxes";
+import { backgroundJobs } from "./background-jobs";
 import { DshAgent, type TurnInput } from "./dsh-agent";
 import {
   dshRoute,
@@ -10,6 +11,7 @@ import {
   modelsPatch,
   modelsVersion,
 } from "./models-config";
+import { sandboxNotice } from "./sandbox-notice";
 import { branchDiffs, finishTurn, type SandboxExec, turnStart } from "./turn-end";
 
 /** 守护进程处理主站的命令时用到的 Agent 操作（commands.ts）。测试里可以换成假的。 */
@@ -25,6 +27,15 @@ export interface AgentHost {
    * 沙箱里已经有会话文件时什么也不做。
    */
   restore?(sessionId: string, archive: string): Promise<void>;
+  /**
+   * 沙箱里还有几样活没干完（#32，休眠之前问）：回合还没结束算一样，加上还在跑的后台命令。读不出来时抛错。
+   */
+  busy?(sessionId: string): Promise<number>;
+  /**
+   * 准备沙箱时它是重新开起来的（#32：休眠过启动了、回收过重建了）：下一个回合（不是会话的第一个回合时）
+   * 在管理员的消息前面告诉 Agent 哪些东西没了（sandbox-notice.ts）。
+   */
+  sandboxStarted?(sessionId: string, start: "created" | "started"): void;
 }
 
 /** 通用镜像里的路径（apps/host/sandbox/image/Dockerfile）。 */
@@ -53,6 +64,8 @@ export class SandboxAgents implements AgentHost {
   >();
   /** 每个会话的事件按顺序交给主站：回合结束要先整理完工作区，turn.ended 才发出去。 */
   readonly #emitting = new Map<string, Promise<void>>();
+  /** 沙箱重新开起来以后还没告诉 Agent 的（#32），下一个回合开始时用掉。删掉的会话留一项，不碍事。 */
+  readonly #restarts = new Map<string, "created" | "started">();
 
   constructor(
     readonly deps: {
@@ -102,8 +115,16 @@ export class SandboxAgents implements AgentHost {
       modelsPatch(providers ?? [], `http://${git.proxy.host}:${git.proxy.port}`),
     );
     const { route, reasoning } = dshRoute(providers, input.provider, input.model);
+    // 沙箱休眠、回收过：告诉 Agent（会话的第一个回合没有以前的东西可丢，不说）
+    const restart = this.#restarts.get(sessionId);
+    this.#restarts.delete(sessionId);
+    const text =
+      restart && !input.firstTurn
+        ? sandboxNotice(restart, repos.length > 0) + input.text
+        : input.text;
     await this.#agent(sessionId).startTurn({
       ...input,
+      text,
       provider: route,
       reasoning,
       config: modelsVersion(providers),
@@ -228,7 +249,22 @@ export class SandboxAgents implements AgentHost {
     return this.#agents.get(sessionId)?.stopTurn(turnId) ?? Promise.resolve();
   }
 
+  async busy(sessionId: string): Promise<number> {
+    if (this.#turns.has(sessionId)) return 1;
+    return backgroundJobs(this.#exec(sessionId), {
+      node: IMAGE.node,
+      dsh: IMAGE.dsh,
+      sessions: `${IMAGE.dshHome}/sessions`,
+    });
+  }
+
+  sandboxStarted(sessionId: string, start: "created" | "started"): void {
+    // 先启动后重建（准备沙箱失败了又被回收）时，按丢得多的说
+    if (this.#restarts.get(sessionId) !== "created") this.#restarts.set(sessionId, start);
+  }
+
   close(sessionId: string): void {
+    // #restarts 不清：重建以后还没跑回合又休眠了，下次启动时要说的还是"重建过"
     this.#agents.get(sessionId)?.close();
     this.#agents.delete(sessionId);
     this.#turns.delete(sessionId);

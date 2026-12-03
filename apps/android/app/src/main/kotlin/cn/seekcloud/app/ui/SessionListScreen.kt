@@ -1,5 +1,21 @@
 package cn.seekcloud.app.ui
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.selected
+import cn.seekcloud.app.sessions.PullRequestRef
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -15,6 +31,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
+import cn.seekcloud.app.settings.ModelsViewModel
+import cn.seekcloud.app.settings.GitHubDataViewModel
+import cn.seekcloud.app.settings.AccountViewModel
 import cn.seekcloud.app.settings.AppPreferences
 import cn.seekcloud.app.settings.SettingsViewModel
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -114,7 +133,11 @@ import cn.seekcloud.app.sessions.sections
 import cn.seekcloud.app.sessions.statusMark
 import java.time.Instant
 
-/** 会话列表（#124）：登录以后的第一页。App 在前台时连着主站的事件流。 */
+/**
+ * 登录以后的页面（#221，照 Claude 的 App 和网页的手机版）：打开就是新会话页，会话列表在侧栏里。
+ * 手机上侧栏占满屏幕，点左上角的按钮或从屏幕左边缘往右滑打开，往左滑、返回键、点了会话收回；
+ * 宽屏（840dp 以上）时侧栏常驻在左边。底部的玻璃标签栏只有新会话、设置两项。App 在前台时连着主站的事件流。
+ */
 @Composable
 fun SessionListRoute(
     server: SavedServer,
@@ -123,12 +146,15 @@ fun SessionListRoute(
     newSession: @Composable () -> NewSessionViewModel,
     sessionPage: @Composable (shortId: String) -> SessionViewModel,
     settings: @Composable () -> SettingsViewModel,
+    account: @Composable () -> AccountViewModel,
+    githubData: @Composable () -> GitHubDataViewModel,
+    models: @Composable () -> ModelsViewModel,
     preferences: AppPreferences,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    // 底栏的三项：会话、新会话、设置（#178）；会话页盖在上面，按返回回到列表（转屏不丢）
-    var tab by rememberSaveable { mutableIntStateOf(TAB_SESSIONS) }
+    // 底栏的两项：新会话、设置；会话页盖在上面，按返回回到新会话页（转屏不丢）
+    var tab by rememberSaveable { mutableIntStateOf(TAB_NEW) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     LifecycleStartEffect(viewModel) {
         viewModel.start()
@@ -138,20 +164,23 @@ fun SessionListRoute(
     val connected by viewModel.connected.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val menu by viewModel.menu.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val copied = stringResource(R.string.session_link_copied)
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val closeDrawer = { scope.launch { drawer.close() }; Unit }
     val openSession = { s: SessionSummary ->
         openId = s.shortId
-        if (tab == TAB_NEW) tab = TAB_SESSIONS
+        closeDrawer()
     }
     val waiting = awaitingInput(state.sessions)
-    // 宽屏（平板、大屏手机横过来、折叠屏展开）：左边会话列表，右边新会话页（照网页宽屏的布局）
+    // 宽屏（平板、大屏手机横过来、折叠屏展开）：侧栏常驻在左边（照网页宽屏的布局）
     val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 840.dp
+    // 宽屏时侧栏一直在，左上角不放打开侧栏的按钮
+    val openSidebar: (() -> Unit)? = if (wide) null else ({ scope.launch { drawer.open() }; Unit })
     // 内容能滚到底栏下面，最后一行不被挡住
     val barInset = TAB_BAR_HEIGHT + TAB_BAR_MARGIN * 2
-    val newSessionPage = @Composable { onBack: (() -> Unit)? ->
+    val newSessionPage = @Composable {
         NewSessionRoute(
             origin = server.origin,
             viewModel = newSession(),
@@ -160,7 +189,8 @@ fun SessionListRoute(
             onOpen = openSession,
             // 发起以后直接进会话页
             onCreated = openSession,
-            onBack = onBack,
+            onBack = null,
+            onSidebar = openSidebar,
             bottomInset = barInset,
         )
     }
@@ -170,34 +200,42 @@ fun SessionListRoute(
             viewModel = sessionPage(shortId),
             onBack = { openId = null },
             onMenu = { viewModel.openMenu(shortId) },
+            onSidebar = openSidebar,
         )
     }
     val open = openId
-    // 开着的会话在列表里出现过、又不在了（在菜单里或者别处删掉了）：回到列表
+    // 开着的会话在列表里出现过、又不在了（在菜单里或者别处删掉了）：回到新会话页
     var seen by remember(open) { mutableStateOf(false) }
     val present = open != null && state.sessions.any { it.shortId == open }
     LaunchedEffect(open, present) {
         if (present) seen = true else if (seen) openId = null
     }
-    val list = @Composable { modifier: Modifier ->
-        Box(modifier) {
-            SessionListScreen(
-                server = server,
-                state = state,
-                connected = connected,
-                refreshing = refreshing,
-                onRefresh = viewModel::refresh,
-                onOpen = openSession,
-                onNewSession = { tab = TAB_NEW },
-                onMenu = { viewModel.openMenu(it.shortId) },
-                onSwitchServer = onSwitchServer,
-                onSignOut = onSignOut,
-                snackbar = snackbar,
-                // 底栏里有"新会话"，不要右下角的按钮
-                showNewSession = false,
-                bottomInset = barInset,
-            )
-        }
+    val sidebar = @Composable { modifier: Modifier ->
+        SessionSidebar(
+            server = server,
+            nickname = nickname,
+            state = state,
+            connected = connected,
+            refreshing = refreshing,
+            selected = open,
+            onRefresh = viewModel::refresh,
+            onOpen = openSession,
+            onNewSession = {
+                openId = null
+                tab = TAB_NEW
+                closeDrawer()
+            },
+            onSettings = {
+                openId = null
+                tab = TAB_SETTINGS
+                closeDrawer()
+            },
+            onMenu = { viewModel.openMenu(it.shortId) },
+            onSwitchServer = onSwitchServer,
+            onSignOut = onSignOut,
+            snackbar = snackbar,
+            modifier = modifier,
+        )
     }
     // 液态玻璃的底栏（#178）：下面的内容画进 backdrop，底栏从它取像素做折射和模糊
     val glass by preferences.glass.collectAsStateWithLifecycle()
@@ -227,31 +265,31 @@ fun SessionListRoute(
         label = "tab-bar-offset",
     )
     val tabs = listOf(
-        TabItem(stringResource(R.string.tabs_sessions), R.drawable.ic_chat_bubble, R.drawable.ic_chat_bubble_filled),
         TabItem(stringResource(R.string.sidebar_new_session), R.drawable.ic_edit_square, R.drawable.ic_edit_square_filled),
         TabItem(stringResource(R.string.tabs_settings), R.drawable.ic_settings, R.drawable.ic_settings_filled),
     )
-    // 宽屏时设置在右边那一栏，底栏在左边，不用给底栏留位置
-    val settingsPage = @Composable { inset: Dp ->
+    val settingsPage = @Composable {
         SettingsRoute(
             server = server,
             viewModel = settings(),
+            account = account(),
+            githubData = githubData(),
+            models = models(),
             preferences = preferences,
             render = render,
             onSwitchServer = onSwitchServer,
             onSignOut = onSignOut,
-            bottomInset = inset,
+            bottomInset = barInset,
         )
     }
     val bar = @Composable { modifier: Modifier ->
         GlassTabBar(
             backdrop = backdrop,
             tabs = tabs,
-            // 宽屏时右边开着会话算在"会话"
             selected = tab,
             onSelect = { index ->
                 tab = index
-                if (index == TAB_NEW) openId = null
+                openId = null
             },
             style = glass,
             render = render,
@@ -264,38 +302,45 @@ fun SessionListRoute(
                 },
         )
     }
-    if (!wide && open != null) {
-        // 进会话页时底栏收起
-        sessionPageFor(open)
-    } else if (wide) {
-        Row(Modifier.fillMaxSize()) {
-            // 底栏放在列表那一栏的底部（#178 的边界情况）
-            Box(Modifier.width(380.dp).fillMaxHeight().nestedScroll(hideOnScroll)) {
-                Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) { list(Modifier.fillMaxSize()) }
+    // 新会话页或设置，底栏浮在上面；进会话页时底栏收起（会话页有自己的输入框）
+    val content = @Composable {
+        if (open != null) {
+            sessionPageFor(open)
+        } else {
+            Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
+                Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                    if (tab == TAB_SETTINGS) settingsPage() else newSessionPage()
+                }
                 bar(Modifier.align(Alignment.BottomCenter))
             }
+        }
+    }
+    if (wide) {
+        Row(Modifier.fillMaxSize()) {
+            sidebar(Modifier.width(360.dp).fillMaxHeight())
             VerticalDivider()
-            // 右边：设置、开着的会话，都没有时是新会话页
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                when {
-                    tab == TAB_SETTINGS -> settingsPage(0.dp)
-                    open != null -> sessionPageFor(open)
-                    else -> newSessionPage(null)
-                }
-            }
+            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
         }
     } else {
-        if (tab != TAB_SESSIONS) BackHandler { tab = TAB_SESSIONS }
-        Box(Modifier.fillMaxSize().nestedScroll(hideOnScroll)) {
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-                when (tab) {
-                    TAB_NEW -> newSessionPage(null)
-                    TAB_SETTINGS -> settingsPage(barInset)
-                    else -> list(Modifier.fillMaxSize())
-                }
+        // 设置页按返回回到新会话页
+        if (tab != TAB_NEW && open == null) BackHandler { tab = TAB_NEW }
+        ModalNavigationDrawer(
+            drawerState = drawer,
+            // 关着的时候不让整个页面的横滑打开侧栏（会和代码块、表格的横着滚抢），只认左边缘（EdgeSwipe）
+            gesturesEnabled = drawer.isOpen,
+            drawerContent = {
+                // 收着的侧栏不在读屏和界面测试里出现（它只是挪到了屏幕外面）
+                val hidden = drawer.currentValue == DrawerValue.Closed && drawer.targetValue == DrawerValue.Closed
+                sidebar(Modifier.fillMaxSize().then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier))
+            },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                content()
+                if (!drawer.isOpen) EdgeSwipe(Modifier.align(Alignment.CenterStart)) { scope.launch { drawer.open() } }
             }
-            bar(Modifier.align(Alignment.BottomCenter))
         }
+        // 侧栏开着时返回键先收侧栏（后登记的先收到返回键）
+        BackHandler(enabled = drawer.isOpen) { closeDrawer() }
     }
     val sheet = menu
     val session = sheet?.let { m -> state.sessions.firstOrNull { it.shortId == m.shortId } }
@@ -317,24 +362,61 @@ fun SessionListRoute(
     }
 }
 
+/**
+ * 屏幕左边缘的一条：往右滑打开侧栏。只认边缘，页面里横着滚的内容（代码块、表格）不受影响。
+ * 手势导航的系统返回也是从边缘滑，中间一段（系统最多让出 200dp）让给侧栏。
+ */
+@Composable
+private fun EdgeSwipe(modifier: Modifier, onOpen: () -> Unit) {
+    val density = LocalDensity.current
+    Box(
+        modifier
+            .fillMaxHeight()
+            .width(20.dp)
+            .systemGestureExclusion { coords ->
+                val h = coords.size.height.toFloat()
+                val half = with(density) { 100.dp.toPx() }
+                Rect(0f, (h / 2 - half).coerceAtLeast(0f), coords.size.width.toFloat(), (h / 2 + half).coerceAtMost(h))
+            }
+            .pointerInput(Unit) {
+                var total = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { total = 0f },
+                    onHorizontalDrag = { change, amount ->
+                        total += amount
+                        if (total > 32.dp.toPx()) {
+                            change.consume()
+                            total = Float.NEGATIVE_INFINITY
+                            onOpen()
+                        }
+                    },
+                )
+            },
+    )
+}
+
+/**
+ * 侧栏（照网页的侧栏）：顶上是"新会话"和搜索，中间是置顶、分组、最近、已归档，底部是账户（点了是设置、换服务器、退出登录）。
+ * [selected] 是开着的会话：那一行高亮，不显示"有新内容"。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SessionListScreen(
+fun SessionSidebar(
     server: SavedServer,
+    nickname: String?,
     state: SessionListState,
     connected: Boolean,
     refreshing: Boolean,
+    selected: String?,
     onRefresh: () -> Unit,
     onOpen: (SessionSummary) -> Unit,
     onMenu: (SessionSummary) -> Unit,
     onNewSession: () -> Unit,
+    onSettings: () -> Unit,
     onSwitchServer: () -> Unit,
     onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
-    /** 宽屏时新会话页一直在右边，不要右下角的按钮。 */
-    showNewSession: Boolean = true,
-    /** 列表下面留出的空白（底栏浮在上面）。 */
-    bottomInset: Dp = 0.dp,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -343,52 +425,54 @@ fun SessionListScreen(
     val host = server.address?.host ?: server.origin
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.app_name), maxLines = 1)
-                        Text(
-                            host,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        searching = !searching
-                        if (!searching) query = ""
-                    }) {
-                        Icon(
-                            painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search),
-                            contentDescription = stringResource(
-                                if (searching) R.string.sessions_clear_search else R.string.sidebar_search,
-                            ),
-                        )
-                    }
-                    OverflowMenu(onSwitchServer = onSwitchServer, onSignOut = { confirmSignOut = true })
-                },
+        modifier = modifier.testTag(SIDEBAR_TAG),
+        snackbarHost = { SnackbarHost(snackbar) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        bottomBar = {
+            AccountRow(
+                nickname = nickname,
+                host = host,
+                onSettings = onSettings,
+                onSwitchServer = onSwitchServer,
+                onSignOut = { confirmSignOut = true },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            if (showNewSession) {
-                val label = stringResource(R.string.sidebar_new_session)
-                ExtendedFloatingActionButton(
-                    onClick = onNewSession,
-                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                    text = { Text(label) },
-                    // 扩展的浮动按钮把文字那一块的语义清掉了（Material 3 的做法）：读屏要靠这里的说明
-                    modifier = Modifier.semantics { contentDescription = label },
-                )
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.sidebar_label),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                IconButton(onClick = {
+                    searching = !searching
+                    if (!searching) query = ""
+                }) {
+                    Icon(
+                        painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search),
+                        contentDescription = stringResource(
+                            if (searching) R.string.sessions_clear_search else R.string.sidebar_search,
+                        ),
+                    )
+                }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNewSession)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_edit_square), contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.sidebar_new_session), style = MaterialTheme.typography.bodyLarge)
+            }
             AnimatedVisibility(visible = !connected) {
                 Text(
                     stringResource(R.string.sessions_offline),
@@ -417,7 +501,7 @@ fun SessionListScreen(
                     !state.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
-                    else -> SessionSections(state, query, archivedOpen, { archivedOpen = !archivedOpen }, onOpen, onMenu, bottomInset)
+                    else -> SessionSections(state, query, archivedOpen, { archivedOpen = !archivedOpen }, selected, onOpen, onMenu)
                 }
             }
         }
@@ -437,23 +521,82 @@ fun SessionListScreen(
     }
 }
 
-/** 右上角的"更多选项"。设置（#181）做好以前，换服务器和退出登录先放在这里。 */
+/** 侧栏底部的账户（照网页）：昵称和主站；点了是设置、换服务器、退出登录。 */
 @Composable
-private fun OverflowMenu(onSwitchServer: () -> Unit, onSignOut: () -> Unit) {
+private fun AccountRow(
+    nickname: String?,
+    host: String,
+    onSettings: () -> Unit,
+    onSwitchServer: () -> Unit,
+    onSignOut: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.sessions_more))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.switch_server)) }, onClick = {
-                open = false
-                onSwitchServer()
-            })
-            DropdownMenuItem(text = { Text(stringResource(R.string.sign_out)) }, onClick = {
-                open = false
-                onSignOut()
-            })
+    val name = nickname?.takeIf { it.isNotBlank() } ?: stringResource(R.string.account_admin)
+    val label = stringResource(R.string.drawer_account_menu)
+    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        HorizontalDivider()
+        Box {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = label) { open = true }
+                    .semantics { contentDescription = label }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(32.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        name.take(1).uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        host,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    painterResource(R.drawable.ic_expand_less),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tabs_settings)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onSettings()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.switch_server)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_dns), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onSwitchServer()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sign_out)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_logout), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onSignOut()
+                    },
+                )
+            }
         }
     }
 }
@@ -464,12 +607,12 @@ private fun SessionSections(
     query: String,
     archivedOpen: Boolean,
     onToggleArchived: () -> Unit,
+    selected: String?,
     onOpen: (SessionSummary) -> Unit,
     onMenu: (SessionSummary) -> Unit,
-    bottomInset: Dp = 0.dp,
 ) {
-    val padding = PaddingValues(bottom = bottomInset)
-    val row: @Composable (SessionSummary) -> Unit = { SessionRow(it, now(state), onOpen, onMenu) }
+    val padding = PaddingValues(bottom = 8.dp)
+    val row: @Composable (SessionSummary) -> Unit = { SessionRow(it, now(state), it.shortId == selected, onOpen, onMenu) }
     val s = sections(state.sessions, state.groups, query)
     val empty = s.pinned.isEmpty() && s.recent.isEmpty() && s.archived.isEmpty() && s.groups.all { it.second.isEmpty() }
     if (empty) {
@@ -558,14 +701,15 @@ private fun SectionHeader(title: String, expanded: Boolean? = null, onToggle: ((
 private fun now(state: SessionListState): Long = remember(state) { System.currentTimeMillis() }
 
 /**
- * 一个会话一行：标题（普通文字，不当 Markdown）、主仓库、多久以前，右边是状态标记和"⋯"。
- * 长按也打开菜单（照 Claude 的 App）。
+ * 一个会话一行（照网页侧栏的一行）：标题（普通文字，不当 Markdown）、PR 的标记、状态标记，第二行是主仓库、多久以前，
+ * 右边是"⋯"。长按也打开菜单（照 Claude 的 App）。开着的那个会话高亮，不显示"有新内容"。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SessionRow(
     session: SessionSummary,
     now: Long,
+    selected: Boolean,
     onOpen: (SessionSummary) -> Unit,
     onMenu: (SessionSummary) -> Unit,
 ) {
@@ -573,6 +717,10 @@ private fun SessionRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .semantics { this.selected = selected }
             .combinedClickable(
                 onClick = { onOpen(session) },
                 onLongClick = {
@@ -580,16 +728,23 @@ private fun SessionRow(
                     onMenu(session)
                 },
             )
-            .padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 12.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(
-                session.title,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    session.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                session.repos.firstOrNull()?.pullRequest?.let { pr ->
+                    Spacer(Modifier.width(6.dp))
+                    PullRequestMark(pr)
+                }
+            }
             val meta = listOfNotNull(session.repos.firstOrNull()?.fullName, relativeTime(session.updatedAt, now))
             if (meta.isNotEmpty()) {
                 Text(
@@ -602,7 +757,8 @@ private fun SessionRow(
             }
         }
         Spacer(Modifier.width(12.dp))
-        StatusMarkView(statusMark(session))
+        // 开着的会话不显示"有新内容"（打开就算看过了）
+        StatusMarkView(statusMark(session).takeUnless { selected && it == StatusMark.Unread })
         IconButton(onClick = { onMenu(session) }) {
             Icon(
                 painterResource(R.drawable.ic_more_vert),
@@ -659,6 +815,23 @@ private fun StatusMarkView(mark: StatusMark?) {
     }
 }
 
+/** PR 的标记（照网页的 PullRequestBadge）：按状态上色，读屏读"PR #12 已合并"这样的话。 */
+@Composable
+private fun PullRequestMark(pr: PullRequestRef) {
+    val color = when (pr.state) {
+        "open" -> Color(0xFF1A7F37)
+        "merged" -> Color(0xFF8250DF)
+        "closed" -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Icon(
+        painterResource(R.drawable.ic_merge),
+        contentDescription = pullRequestText(pr),
+        tint = color,
+        modifier = Modifier.size(16.dp),
+    )
+}
+
 @Composable
 private fun EmptyList(text: Int) {
     Column(
@@ -698,10 +871,15 @@ private fun SessionListPreview() {
         loaded = true,
     )
     SeekCloudTheme {
-        SessionListScreen(SavedServer("p", "https://seekcloud.example.com"), state, false, false, {}, {}, {}, {}, {}, {})
+        SessionSidebar(
+            SavedServer("p", "https://seekcloud.example.com"), "Ada", state, false, false, "b",
+            {}, {}, {}, {}, {}, {}, {},
+        )
     }
 }
 
-private const val TAB_SESSIONS = 0
-private const val TAB_NEW = 1
-private const val TAB_SETTINGS = 2
+/** 侧栏的测试标签（界面测试分清侧栏里的"新会话"和底栏的）。 */
+const val SIDEBAR_TAG = "sidebar"
+
+private const val TAB_NEW = 0
+private const val TAB_SETTINGS = 1

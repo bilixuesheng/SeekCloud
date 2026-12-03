@@ -20,7 +20,7 @@ import { networkOf } from "../access-log";
 import type { AppDeps } from "../app";
 import { hosts, sessions } from "../db/schema";
 import { clientAddress, HOUR, RateLimiter } from "../rate-limit";
-import type { HostLink } from "../sessions/host";
+import type { HostDiskUsage, HostLink } from "../sessions/host";
 import { readSetting } from "../settings";
 import { parseFrame, parseHello } from "./frames";
 import { findHostByKey, revokeHost } from "./keys";
@@ -59,6 +59,8 @@ interface HostState {
   offlineSince?: Date;
   revoked: boolean;
   report?: HostReport;
+  /** 收到 report 的时间。 */
+  reportedAt?: Date;
   /** 这台宿主机的事件一个个处理，前一个处理完再交下一个。 */
   chain: Promise<void>;
   ackTimer?: ReturnType<typeof setTimeout>;
@@ -256,6 +258,17 @@ export class HostHub implements HostLink {
       }));
   }
 
+  diskUsage(): HostDiskUsage[] {
+    const usage: HostDiskUsage[] = [];
+    for (const s of this.#states.values()) {
+      if (s.revoked || !s.connection || !s.report || !s.reportedAt) continue;
+      const { diskAvailable, diskTotal } = s.report;
+      if (!(diskTotal > 0)) continue;
+      usage.push({ hostId: s.id, used: 1 - diskAvailable / diskTotal, reportedAt: s.reportedAt });
+    }
+    return usage;
+  }
+
   // ---- 连接 ----
 
   #accept(socket: WebSocket, req: IncomingMessage): void {
@@ -375,7 +388,10 @@ export class HostHub implements HostLink {
       return;
     }
     state.peer.acknowledge(frame.ack);
-    if ("report" in frame) state.report = frame.report;
+    if ("report" in frame) {
+      state.report = frame.report;
+      state.reportedAt = this.#deps.clock.now();
+    }
     if (!("seq" in frame)) return;
     const { seq, event } = frame;
     if (!state.peer.accept(seq)) {

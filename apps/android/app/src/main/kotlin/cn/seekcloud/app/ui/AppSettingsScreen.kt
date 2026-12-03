@@ -76,14 +76,33 @@ import cn.seekcloud.app.R
 import cn.seekcloud.app.net.SavedServer
 import cn.seekcloud.app.net.errorTexts
 import cn.seekcloud.app.net.failureText
+import cn.seekcloud.app.settings.ModelsViewModel
+import cn.seekcloud.app.settings.GitHubDataViewModel
+import cn.seekcloud.app.settings.AccountViewModel
+import cn.seekcloud.app.settings.AccountMessage
 import cn.seekcloud.app.settings.AppPreferences
 import cn.seekcloud.app.settings.SettingsViewModel
 import cn.seekcloud.app.settings.SiteSetting
 import cn.seekcloud.app.settings.SiteSettingsUi
 import cn.seekcloud.app.settings.ThemeMode
 
-/** 设置里的几页：分类列表，和点进去的每一类。 */
-enum class SettingsPage { Home, General, Sessions, About }
+/** 设置里的几页：分类列表，点进去的每一类，和"模型"里再点进去的添加提供方、添加模型。 */
+enum class SettingsPage(val parent: SettingsPage?) {
+    Home(null),
+    General(Home),
+    Account(Home),
+    Models(Home),
+    AddProvider(Models),
+    AddModels(AddProvider),
+    GitHub(Home),
+    Data(Home),
+    Sessions(Home),
+    About(Home),
+    ;
+
+    /** 第几层（分类列表是 0）：进更深的一层从右边滑进来，回去往右边滑出去。 */
+    val depth: Int get() = parent?.let { it.depth + 1 } ?: 0
+}
 
 /**
  * 底栏的"设置"（#181，照网页的设置窗口分类）：先是分类列表，点进去是每一类。主站的设置每次进来、从别处回到 App 时
@@ -94,6 +113,9 @@ enum class SettingsPage { Home, General, Sessions, About }
 fun SettingsRoute(
     server: SavedServer,
     viewModel: SettingsViewModel,
+    account: AccountViewModel,
+    githubData: GitHubDataViewModel,
+    models: ModelsViewModel,
     preferences: AppPreferences,
     render: GlassRender,
     onSwitchServer: () -> Unit,
@@ -114,7 +136,55 @@ fun SettingsRoute(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(failureText(it, resources.errorTexts())) }
     }
-    if (page != SettingsPage.Home) BackHandler { page = SettingsPage.Home }
+    val accountUi by account.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(account) {
+        account.messages.collect { message ->
+            val text = when (message) {
+                is AccountMessage.Done -> resources.getString(message.text, message.arg)
+                is AccountMessage.Failed -> failureText(message.error, resources.errorTexts())
+            }
+            snackbar.showSnackbar(text)
+        }
+    }
+    val githubDataUi by githubData.ui.collectAsStateWithLifecycle()
+    val modelsUi by models.ui.collectAsStateWithLifecycle()
+    val addForm by models.add.collectAsStateWithLifecycle()
+    LaunchedEffect(models) {
+        models.messages.collect { message ->
+            val text = when (message) {
+                is AccountMessage.Done -> resources.getString(message.text, message.arg)
+                is AccountMessage.Failed -> failureText(message.error, resources.errorTexts())
+            }
+            snackbar.showSnackbar(text)
+        }
+    }
+    LaunchedEffect(githubData) {
+        githubData.messages.collect { message ->
+            val text = when (message) {
+                is AccountMessage.Done -> resources.getString(message.text, message.arg)
+                is AccountMessage.Failed -> failureText(message.error, resources.errorTexts())
+            }
+            snackbar.showSnackbar(text)
+        }
+    }
+    // 进"账户""GitHub""数据"时重新读（在网页上改过、别的设备登录过也看得到）
+    LaunchedEffect(page) {
+        when (page) {
+            SettingsPage.Account -> account.refresh()
+            SettingsPage.GitHub, SettingsPage.Data -> githubData.refresh()
+            SettingsPage.Models -> models.refresh()
+            else -> Unit
+        }
+    }
+    // 添加提供方的表单没了（加好了、进程被系统回收过）时回到"模型"
+    LaunchedEffect(page, addForm == null) {
+        if (addForm == null && (page == SettingsPage.AddProvider || page == SettingsPage.AddModels)) page = SettingsPage.Models
+    }
+    val goBack = {
+        if (page == SettingsPage.AddProvider) models.closeAdd()
+        page = page.parent ?: SettingsPage.Home
+    }
+    if (page != SettingsPage.Home) BackHandler(onBack = goBack)
     val animationsOff = rememberAnimationsOff()
     AnimatedContent(
         targetState = page,
@@ -123,14 +193,14 @@ fun SettingsRoute(
                 fadeIn(tween(0)) togetherWith fadeOut(tween(0))
             } else {
                 // 进去从右边滑进来，回来往右边滑出去
-                val forward = targetState != SettingsPage.Home
+                val forward = targetState.depth > initialState.depth
                 (slideInHorizontally(tween(260)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(200))) togetherWith
                     (slideOutHorizontally(tween(260)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(160)))
             }
         },
         label = "settings-page",
     ) { current ->
-        val back = { page = SettingsPage.Home }
+        val back = goBack
         when (current) {
             SettingsPage.Home -> SettingsHome(
                 server = server,
@@ -146,7 +216,28 @@ fun SettingsRoute(
                 EffortSection(ui, viewModel::chooseEffort, viewModel::refresh)
             }
             SettingsPage.Sessions -> SettingsSubpage(stringResource(R.string.settings_section_sessions), back, snackbar, bottomInset) {
-                GraceSection(ui, viewModel::chooseGrace, viewModel::refresh)
+                SessionSettings(ui, viewModel)
+            }
+            SettingsPage.Account -> SettingsSubpage(stringResource(R.string.settings_section_account), back, snackbar, bottomInset) {
+                AccountSettings(accountUi, account, onSignOut)
+            }
+            SettingsPage.Models -> SettingsSubpage(stringResource(R.string.settings_section_model), back, snackbar, bottomInset) {
+                ModelsSettingsPage(server.origin, modelsUi, models) {
+                    models.openAdd()
+                    page = SettingsPage.AddProvider
+                }
+            }
+            SettingsPage.AddProvider -> SettingsSubpage(stringResource(R.string.models_add_provider), back, snackbar, bottomInset) {
+                addForm?.let { form -> AddProviderPage(form, models) { page = SettingsPage.AddModels } }
+            }
+            SettingsPage.AddModels -> SettingsSubpage(stringResource(R.string.models_add_model), back, snackbar, bottomInset) {
+                addForm?.let { form -> AddModelsPage(form, models) { page = SettingsPage.AddProvider } }
+            }
+            SettingsPage.GitHub -> SettingsSubpage(stringResource(R.string.settings_section_github), back, snackbar, bottomInset) {
+                GitHubSettingsPage(server.origin, githubDataUi, githubData)
+            }
+            SettingsPage.Data -> SettingsSubpage(stringResource(R.string.settings_section_data), back, snackbar, bottomInset) {
+                DataSettingsPage(githubDataUi, githubData)
             }
             SettingsPage.About -> SettingsSubpage(stringResource(R.string.settings_about), back, snackbar, bottomInset) {
                 AboutSection()
@@ -177,8 +268,12 @@ private fun SettingsHome(
         SettingsColumn(Modifier.padding(padding), bottomInset) {
             // 主站的设置（每台主站各是各的）
             CategoryRow(R.drawable.ic_tune, stringResource(R.string.settings_section_general)) { onOpen(SettingsPage.General) }
+            CategoryRow(R.drawable.ic_person, stringResource(R.string.settings_section_account)) { onOpen(SettingsPage.Account) }
+            CategoryRow(R.drawable.ic_memory, stringResource(R.string.settings_section_model)) { onOpen(SettingsPage.Models) }
+            CategoryRow(R.drawable.ic_merge, stringResource(R.string.settings_section_github)) { onOpen(SettingsPage.GitHub) }
+            CategoryRow(R.drawable.ic_archive, stringResource(R.string.settings_section_data)) { onOpen(SettingsPage.Data) }
             // 主站比 App 旧、没有这一项时不显示
-            if (!ui.grace.missing) {
+            if (!ui.grace.missing || !ui.idle.missing || !ui.reclaim.missing) {
                 CategoryRow(R.drawable.ic_chat_bubble, stringResource(R.string.settings_section_sessions)) { onOpen(SettingsPage.Sessions) }
             }
             CategoryRow(
@@ -287,16 +382,17 @@ private fun AppearanceSection(
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 4.dp),
     )
     Column(Modifier.selectableGroup()) {
-        OptionRow(
-            title = stringResource(R.string.settings_glass_colorful),
-            hint = stringResource(R.string.settings_glass_colorful_hint),
-            selected = glass == GlassStyle.Colorful,
-        ) { onGlass(GlassStyle.Colorful) }
+        // 纯玻璃是默认的，排在前面
         OptionRow(
             title = stringResource(R.string.settings_glass_plain),
             hint = stringResource(R.string.settings_glass_plain_hint),
             selected = glass == GlassStyle.Plain,
         ) { onGlass(GlassStyle.Plain) }
+        OptionRow(
+            title = stringResource(R.string.settings_glass_colorful),
+            hint = stringResource(R.string.settings_glass_colorful_hint),
+            selected = glass == GlassStyle.Colorful,
+        ) { onGlass(GlassStyle.Colorful) }
     }
     if (render != GlassRender.Liquid) Hint(stringResource(R.string.settings_glass_frosted))
     Hint(stringResource(R.string.settings_appearance_hint))
@@ -318,26 +414,60 @@ private fun EffortSection(ui: SiteSettingsUi, onChoose: (String) -> Unit, onRetr
     }
 }
 
-/** 会话：宿主机断开后等多久把它上面运行中的会话标为失败（主站的设置）。 */
+/**
+ * "会话"一类（主站的设置，照网页）：闲置多久后休眠沙箱、休眠多久后回收沙箱（#32），
+ * 宿主机断开后等多久把它上面运行中的会话标为失败。主站没有的那一项不显示。
+ */
 @Composable
-private fun GraceSection(ui: SiteSettingsUi, onChoose: (Int) -> Unit, onRetry: () -> Unit) {
-    SectionTitle(stringResource(R.string.session_settings_grace))
-    SiteSettingBody(ui, ui.grace, onRetry) { current ->
-        val locale = LocalConfiguration.current.locales[0]
-        Column(Modifier.selectableGroup()) {
-            for (seconds in SettingsViewModel.GRACE_CHOICES) {
-                OptionRow(title = minutesText(seconds / 60, locale), selected = current == seconds, enabled = !ui.grace.locked) {
-                    onChoose(seconds)
-                }
-            }
-        }
-        Hint(stringResource(R.string.session_settings_grace_hint))
+private fun SessionSettings(ui: SiteSettingsUi, viewModel: SettingsViewModel) {
+    val sections = listOf(
+        DurationSection(ui.idle, SettingsViewModel.IDLE_CHOICES, { it }, MeasureUnit.MINUTE,
+            R.string.session_settings_idle, R.string.session_settings_idle_hint, viewModel::chooseIdle),
+        DurationSection(ui.reclaim, SettingsViewModel.RECLAIM_CHOICES, { it }, MeasureUnit.DAY,
+            R.string.session_settings_reclaim, R.string.session_settings_reclaim_hint, viewModel::chooseReclaim),
+        // 按秒存、按分钟显示
+        DurationSection(ui.grace, SettingsViewModel.GRACE_CHOICES, { it / 60 }, MeasureUnit.MINUTE,
+            R.string.session_settings_grace, R.string.session_settings_grace_hint, viewModel::chooseGrace),
+    ).filter { !it.setting.missing }
+    sections.forEachIndexed { i, section ->
+        if (i > 0) SectionDivider()
+        DurationChoices(ui, section, viewModel::refresh)
     }
 }
 
-/** 时长按系统语言写（"5 分钟"、"5 minutes"），和网页的 minutesParts 一样交给系统的格式。 */
-private fun minutesText(minutes: Int, locale: java.util.Locale): String =
-    MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.WIDE).format(Measure(minutes, MeasureUnit.MINUTE))
+private class DurationSection(
+    val setting: SiteSetting<Int>,
+    val choices: List<Int>,
+    /** 存的数换成显示的数（秒换成分钟）。 */
+    val shown: (Int) -> Int,
+    val unit: MeasureUnit,
+    val title: Int,
+    val hint: Int,
+    val onChoose: (Int) -> Unit,
+)
+
+/** 一项选时长的设置：几个固定的值，点了当场存。 */
+@Composable
+private fun DurationChoices(ui: SiteSettingsUi, section: DurationSection, onRetry: () -> Unit) {
+    SectionTitle(stringResource(section.title))
+    SiteSettingBody(ui, section.setting, onRetry) { current ->
+        val locale = LocalConfiguration.current.locales[0]
+        Column(Modifier.selectableGroup()) {
+            for (choice in section.choices) {
+                OptionRow(
+                    title = durationText(section.shown(choice), section.unit, locale),
+                    selected = current == choice,
+                    enabled = !section.setting.locked,
+                ) { section.onChoose(choice) }
+            }
+        }
+        Hint(stringResource(section.hint))
+    }
+}
+
+/** 时长按系统语言写（"5 分钟"、"7 天"、"5 minutes"），和网页的 durationParts 一样交给系统的格式。 */
+private fun durationText(amount: Int, unit: MeasureUnit, locale: java.util.Locale): String =
+    MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.WIDE).format(Measure(amount, unit))
 
 /** 一项主站的设置：还没读到时转圈或给"重试"；读到了显示 [content]；不让改时在下面说明。 */
 @Composable
@@ -423,7 +553,7 @@ private fun AboutSection() {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
@@ -433,12 +563,12 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun SectionDivider() {
+internal fun SectionDivider() {
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
-private fun Hint(text: String, error: Boolean = false) {
+internal fun Hint(text: String, error: Boolean = false) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,

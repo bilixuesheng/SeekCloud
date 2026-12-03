@@ -210,6 +210,9 @@ export const en: Catalog = {
   "session.info": "Session info",
   "session.status": "Status",
   "session.repo": "Repository",
+  "session.sandbox": "Sandbox",
+  "session.sandboxAsleep": "Asleep; starts again when you send a message",
+  "session.sandboxReclaimed": "Reclaimed; rebuilt when you send a message",
   "session.branch": "Branch",
   "session.changes": "Changes",
   "session.menu": "Session options",
@@ -495,6 +498,12 @@ export const en: Catalog = {
   "passkey.deleteHint":
     "After deleting “{name}”, you can no longer sign in with it. Remove the passkey saved on the device separately.",
 
+  "sessionSettings.idle": "Put idle sandboxes to sleep after",
+  "sessionSettings.idleHint":
+    "When a session has been waiting for a reply this long and nothing is still running in the background, its sandbox stops and keeps its files. Sending a message starts it again; processes that were running, such as dev servers, need to be started again.",
+  "sessionSettings.reclaim": "Reclaim sleeping sandboxes after",
+  "sessionSettings.reclaimHint":
+    "A sandbox that has been asleep this long is deleted. Sending a message rebuilds it: repositories are cloned again from the session branch and the conversation is restored. Files outside the repositories and ignored files, such as dependencies and build output, are not kept. Sessions whose last push failed are never reclaimed. When a host's disk is nearly full (over 80%), the sandboxes that have been asleep longest are reclaimed early.",
   "sessionSettings.grace": "Wait after a host disconnects",
   "sessionSettings.graceHint":
     "If a host stays disconnected from the site longer than this, its running sessions are marked as failed. The Agent in the sandbox keeps running while disconnected, so sessions continue as usual if the host reconnects in time. Lengthen this on unstable networks.",

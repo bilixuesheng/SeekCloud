@@ -45,7 +45,10 @@
     <string name="login_verifying">正在验证…</string>
     <string name="switch_server">更换服务器</string>
     <string name="sessions_offline">连接已断开，正在重连…</string>
-    <string name="sessions_more">更多选项</string>
+    <string name="drawer_account_menu">账户菜单</string>
+    <string name="authenticator_open">在验证器 App 中打开</string>
+    <string name="export_saved">导出的数据已保存。</string>
+    <string name="authenticator_missing">未找到验证器 App，请复制密钥后在验证器中手动添加。</string>
     <string name="sessions_clear_search">清除搜索</string>
     <string name="sessions_expand">展开</string>
     <string name="sessions_collapse">收起</string>
@@ -70,7 +73,7 @@
     <string name="link_open_title">打开链接</string>
     <string name="link_open_body">将在浏览器中打开以下地址：</string>
     <string name="link_open_confirm">打开</string>
-    <string name="tabs_sessions">会话</string>
+    <string name="drawer_open">打开会话列表</string>
     <string name="tabs_settings">设置</string>
     <string name="settings_title">设置</string>
     <string name="settings_glass">玻璃效果</string>
@@ -81,7 +84,8 @@
     <string name="settings_glass_frosted">此设备显示为毛玻璃（安卓 13 以下、省电模式或画面跟不上时），两版看起来一样。</string>
     <string name="settings_server">服务器</string>
     <string name="settings_web">在网页上打开设置</string>
-    <string name="settings_web_hint">账户、GitHub、模型等设置暂时在网页上修改。</string>
+    <string name="settings_web_hint">模型列表、模型选项和通行密钥等设置暂时在网页上修改。</string>
+    <string name="settings_models_web_hint">添加、移除和调整模型，修改模型选项，暂时在网页上进行。</string>
     <string name="settings_appearance_hint">外观和玻璃效果只对这台设备上的 App 生效。</string>
     <string name="settings_app">App</string>
     <string name="settings_about">关于</string>
@@ -104,6 +108,16 @@
     <string name="common_save" tools:ignore="UnusedResources">保存</string>
     <string name="common_dismiss" tools:ignore="UnusedResources">关闭通知</string>
     <string name="legal_licenses" tools:ignore="UnusedResources">开源声明</string>
+    <string name="setup_new_password" tools:ignore="UnusedResources">新密码（至少 8 位）</string>
+    <string name="two_factor_title" tools:ignore="UnusedResources">两步验证</string>
+    <string name="two_factor_enter_code" tools:ignore="UnusedResources">请输入验证器 App 中显示的 6 位验证码。</string>
+    <string name="two_factor_enter_recovery" tools:ignore="UnusedResources">请输入一个恢复码。每个恢复码只能使用一次。</string>
+    <string name="two_factor_code" tools:ignore="UnusedResources">验证码</string>
+    <string name="two_factor_recovery_code" tools:ignore="UnusedResources">恢复码</string>
+    <string name="two_factor_submit" tools:ignore="UnusedResources">验证并登录</string>
+    <string name="two_factor_use_code" tools:ignore="UnusedResources">使用验证码</string>
+    <string name="two_factor_use_recovery" tools:ignore="UnusedResources">使用恢复码</string>
+    <string name="two_factor_recovery_help" tools:ignore="UnusedResources">恢复码也无法使用时，可在服务器的 apps/site 目录中运行 %1$s，同时关闭两步验证。</string>
     <string name="error_network" tools:ignore="UnusedResources">网络异常，请稍后重试。</string>
     <string name="error_wrong_password" tools:ignore="UnusedResources">密码错误。</string>
     <string name="error_wrong_code" tools:ignore="UnusedResources">验证码错误。</string>
@@ -178,6 +192,8 @@
     <string name="group_name" tools:ignore="UnusedResources">分组名</string>
     <string name="group_delete" tools:ignore="UnusedResources">删除分组</string>
     <string name="group_delete_hint" tools:ignore="UnusedResources">分组中的会话将回到“最近”，会话本身不受影响。</string>
+    <string name="account_admin" tools:ignore="UnusedResources">管理员</string>
+    <string name="account_sign_out" tools:ignore="UnusedResources">退出登录</string>
     <string name="status_queued" tools:ignore="UnusedResources">排队中</string>
     <string name="status_running" tools:ignore="UnusedResources">运行中</string>
     <string name="status_waiting" tools:ignore="UnusedResources">等待回复</string>
@@ -235,6 +251,9 @@
     <string name="session_info" tools:ignore="UnusedResources">会话信息</string>
     <string name="session_status" tools:ignore="UnusedResources">状态</string>
     <string name="session_repo" tools:ignore="UnusedResources">仓库</string>
+    <string name="session_sandbox" tools:ignore="UnusedResources">沙箱</string>
+    <string name="session_sandbox_asleep" tools:ignore="UnusedResources">已休眠，发送消息时自动启动</string>
+    <string name="session_sandbox_reclaimed" tools:ignore="UnusedResources">已回收，发送消息时重建</string>
     <string name="session_branch" tools:ignore="UnusedResources">分支</string>
     <string name="session_changes" tools:ignore="UnusedResources">改动</string>
     <string name="session_menu" tools:ignore="UnusedResources">会话菜单</string>
@@ -391,17 +410,101 @@
     <string name="legal_attribution_meaning" tools:ignore="UnusedResources"></string>
     <string name="legal_license" tools:ignore="UnusedResources">SeekCloud 依据 %1$s（AGPL-3.0）授权，不提供任何担保。你可以依据该许可证的条款再分发和修改 SeekCloud，源代码可从上述地址获取。</string>
     <string name="legal_agpl" tools:ignore="UnusedResources">GNU Affero 通用公共许可证第 3 版</string>
+    <string name="ai_labels_accounts" tools:ignore="UnusedResources">账号</string>
+    <string name="ai_labels_title" tools:ignore="UnusedResources">AI 标识</string>
+    <string name="ai_labels_signature" tools:ignore="UnusedResources">署名</string>
+    <string name="ai_labels_signature_hint" tools:ignore="UnusedResources">在 issue、PR、评论和 review 的末尾注明内容由 SeekCloud 生成（AI）。</string>
+    <string name="ai_labels_trailer" tools:ignore="UnusedResources">提交尾注</string>
+    <string name="ai_labels_trailer_hint" tools:ignore="UnusedResources">在提交说明的末尾添加 Generated-by: SeekCloud (AI)。</string>
+    <string name="ai_labels_hint" tools:ignore="UnusedResources">关闭后，DeepSeek 在 GitHub 上留下的内容不再带 AI 标识。是否关闭由你自行负责。</string>
     <string name="github_unlink_title" tools:ignore="UnusedResources">解除关联 GitHub？</string>
     <string name="github_unlink_body" tools:ignore="UnusedResources">解除后 DeepSeek 将无法访问你的仓库，正在使用仓库的会话也无法推送。之后可以随时重新关联。</string>
     <string name="github_unlink" tools:ignore="UnusedResources">解除关联</string>
     <string name="github_unlinked" tools:ignore="UnusedResources">已解除关联 GitHub。</string>
     <string name="github_not_connected" tools:ignore="UnusedResources">未关联</string>
     <string name="github_connect" tools:ignore="UnusedResources">关联</string>
+    <string name="account_logout_all_title" tools:ignore="UnusedResources">在所有设备上退出？</string>
+    <string name="account_logout_all_body" tools:ignore="UnusedResources">包括当前设备在内的所有浏览器和安卓 App 都将退出登录，需要重新输入密码。</string>
+    <string name="account_logout_all_confirm" tools:ignore="UnusedResources">全部退出</string>
+    <string name="account_sessions" tools:ignore="UnusedResources">登录状态</string>
+    <string name="account_logout_all" tools:ignore="UnusedResources">在所有设备上退出</string>
+    <string name="account_logout_all_hint" tools:ignore="UnusedResources">包括当前设备。如怀疑账户被他人登录，请使用此功能。</string>
+    <string name="account_licenses_hint" tools:ignore="UnusedResources">云上求索使用的开源软件及其许可证，请参阅 %1$s。</string>
+    <string name="device_android" tools:ignore="UnusedResources">安卓设备</string>
+    <string name="device_browser" tools:ignore="UnusedResources">浏览器</string>
+    <string name="device_logout_current_title" tools:ignore="UnusedResources">退出当前设备？</string>
+    <string name="device_logout_title" tools:ignore="UnusedResources">退出“%1$s”？</string>
+    <string name="device_logout_current_body" tools:ignore="UnusedResources">退出后需要重新输入密码才能登录。</string>
+    <string name="device_logout_body" tools:ignore="UnusedResources">该设备将立即退出登录，正在打开的页面也会断开。</string>
+    <string name="device_logout" tools:ignore="UnusedResources">退出</string>
+    <string name="device_logged_out" tools:ignore="UnusedResources">已退出“%1$s”。</string>
+    <string name="device_current" tools:ignore="UnusedResources">当前设备</string>
+    <string name="device_app" tools:ignore="UnusedResources">安卓 App</string>
+    <string name="device_web" tools:ignore="UnusedResources">网页</string>
+    <string name="device_last_used" tools:ignore="UnusedResources">%1$s · 最后使用于 %2$s</string>
+    <string name="device_signed_in" tools:ignore="UnusedResources">%1$s · 登录于 %2$s</string>
+    <string name="nickname_unset" tools:ignore="UnusedResources">未设置</string>
+    <string name="nickname_hint" tools:ignore="UnusedResources">云上求索称呼你时使用的名字。</string>
+    <string name="nickname_label" tools:ignore="UnusedResources">昵称（最多 20 个字）</string>
     <string name="common_change" tools:ignore="UnusedResources">修改</string>
     <string name="common_set" tools:ignore="UnusedResources">设置</string>
     <string name="common_continue" tools:ignore="UnusedResources">继续</string>
+    <string name="password_mismatch" tools:ignore="UnusedResources">两次输入的新密码不一致。</string>
+    <string name="password_changed" tools:ignore="UnusedResources">密码已修改，其他设备已退出登录。</string>
+    <string name="password_admin" tools:ignore="UnusedResources">管理员密码</string>
+    <string name="password_hint" tools:ignore="UnusedResources">修改后，其他设备将退出登录。</string>
+    <string name="password_title" tools:ignore="UnusedResources">修改管理员密码</string>
+    <string name="password_modal_hint" tools:ignore="UnusedResources">修改后，当前设备保持登录，其他设备将退出登录。</string>
+    <string name="password_current" tools:ignore="UnusedResources">当前密码</string>
+    <string name="password_confirm" tools:ignore="UnusedResources">确认新密码</string>
+    <string name="password_submit" tools:ignore="UnusedResources">修改密码</string>
+    <string name="two_factor_code_or_recovery" tools:ignore="UnusedResources">验证码或恢复码</string>
+    <string name="two_factor_expired" tools:ignore="UnusedResources">设置已超时，请重新输入密码。</string>
+    <string name="two_factor_wrong_code_hint" tools:ignore="UnusedResources">验证码错误。如果多次输入仍然错误，请检查服务器的时间是否准确。</string>
+    <string name="two_factor_enabled" tools:ignore="UnusedResources">两步验证已开启。</string>
+    <string name="two_factor_disabled" tools:ignore="UnusedResources">两步验证已关闭。</string>
+    <string name="two_factor_regenerated" tools:ignore="UnusedResources">已生成新的恢复码，旧的恢复码已作废。</string>
+    <plurals name="two_factor_on_low" tools:ignore="UnusedResources">
+        <item quantity="other">已开启，恢复码仅剩 %1$d 个，建议重新生成</item>
+    </plurals>
+    <plurals name="two_factor_on" tools:ignore="UnusedResources">
+        <item quantity="other">已开启，恢复码剩余 %1$d 个</item>
+    </plurals>
+    <string name="two_factor_off_hint" tools:ignore="UnusedResources">登录时除密码外，还需输入验证器 App 生成的验证码。</string>
+    <string name="two_factor_enable_title" tools:ignore="UnusedResources">开启两步验证</string>
+    <string name="two_factor_save_codes" tools:ignore="UnusedResources">保存恢复码</string>
+    <string name="two_factor_disable_title" tools:ignore="UnusedResources">关闭两步验证</string>
+    <string name="two_factor_regenerate_title" tools:ignore="UnusedResources">重新生成恢复码</string>
+    <string name="two_factor_app" tools:ignore="UnusedResources">验证器 App</string>
+    <string name="two_factor_turn_off" tools:ignore="UnusedResources">关闭</string>
+    <string name="two_factor_turn_on" tools:ignore="UnusedResources">开启</string>
+    <string name="two_factor_scan_hint" tools:ignore="UnusedResources">请使用验证器 App（如 Google Authenticator、Microsoft Authenticator、1Password）扫描二维码，或手动输入密钥，然后填写 App 中显示的 6 位验证码。</string>
+    <string name="two_factor_confirm_enable" tools:ignore="UnusedResources">确认开启</string>
+    <string name="two_factor_disable_hint" tools:ignore="UnusedResources">关闭后，登录时只需输入密码，恢复码全部作废。</string>
+    <string name="two_factor_regenerate" tools:ignore="UnusedResources">重新生成</string>
+    <string name="two_factor_qr" tools:ignore="UnusedResources">两步验证的二维码</string>
+    <string name="two_factor_secret" tools:ignore="UnusedResources">密钥</string>
+    <string name="two_factor_copy_secret" tools:ignore="UnusedResources">复制密钥</string>
+    <string name="two_factor_codes_hint" tools:ignore="UnusedResources">请将以下恢复码保存在安全的地方。无法使用验证器 App 时，可用恢复码代替验证码登录；每个恢复码只能使用一次，此后不会再显示。</string>
+    <string name="two_factor_copy_codes" tools:ignore="UnusedResources">复制恢复码</string>
+    <string name="two_factor_saved" tools:ignore="UnusedResources">我已保存</string>
+    <string name="session_settings_idle" tools:ignore="UnusedResources">闲置多久后休眠沙箱</string>
+    <string name="session_settings_idle_hint" tools:ignore="UnusedResources">会话等待回复超过此时长，且沙箱中没有仍在运行的后台命令时，沙箱将停止运行，文件保留。再次发送消息时沙箱自动启动，此前运行的进程（如开发服务器）需要重新启动。</string>
+    <string name="session_settings_reclaim" tools:ignore="UnusedResources">休眠多久后回收沙箱</string>
+    <string name="session_settings_reclaim_hint" tools:ignore="UnusedResources">沙箱休眠超过此时长将被删除。再次发送消息时，从会话分支重新克隆仓库并恢复对话；仓库以外的文件和被忽略的文件（如依赖、构建产物）不会保留。最近一次推送失败的会话不会被回收。宿主机磁盘用量超过 80% 时，休眠最久的沙箱将提前回收。</string>
     <string name="session_settings_grace" tools:ignore="UnusedResources">宿主机断开后等待</string>
     <string name="session_settings_grace_hint" tools:ignore="UnusedResources">宿主机与主站的连接断开超过此时长，宿主机上正在运行的会话将标记为失败。连接断开期间沙箱中的 Agent 仍在运行，在此时长内重新连接，会话将照常继续。网络不稳定时可适当延长。</string>
+    <string name="data_title" tools:ignore="UnusedResources">导出数据</string>
+    <string name="data_export" tools:ignore="UnusedResources">导出账户数据</string>
+    <string name="data_export_hint" tools:ignore="UnusedResources">将账户资料、全部对话（JSON 与 Markdown 格式）及环境配置打包为 zip 文件。</string>
+    <string name="data_building" tools:ignore="UnusedResources">正在打包，通常需要几分钟。完成后可在此处下载。</string>
+    <string name="data_ready" tools:ignore="UnusedResources">打包已完成，可在 %1$s 前下载。</string>
+    <string name="data_failed" tools:ignore="UnusedResources">上次导出失败，请重试。</string>
+    <string name="data_next_at" tools:ignore="UnusedResources">每 24 小时可导出一次，下次可导出时间：%1$s。</string>
+    <string name="data_download" tools:ignore="UnusedResources">下载</string>
+    <string name="data_download_size" tools:ignore="UnusedResources">下载（%1$s）</string>
+    <string name="data_preparing" tools:ignore="UnusedResources">正在准备</string>
+    <string name="data_export_button" tools:ignore="UnusedResources">导出</string>
     <string name="models_deepseek_name" tools:ignore="UnusedResources">DeepSeek 官方</string>
     <string name="models_provider_name_moonshotai" tools:ignore="UnusedResources">Kimi（Moonshot）</string>
     <string name="models_provider_name_moonshotai_cn" tools:ignore="UnusedResources">Kimi（Moonshot 中国）</string>
@@ -409,6 +512,189 @@
     <string name="models_provider_name_zai_coding_cn" tools:ignore="UnusedResources">智谱 GLM（中国）</string>
     <string name="models_provider_name_minimax_cn" tools:ignore="UnusedResources">MiniMax（中国）</string>
     <string name="models_provider_name_xiaomi" tools:ignore="UnusedResources">小米 MiMo</string>
+    <string name="models_service" tools:ignore="UnusedResources">模型服务</string>
+    <string name="models_service_hint" tools:ignore="UnusedResources">密钥只保存在主站，加密存放，不会进入沙箱，Agent 无法读取。修改在下一次请求时生效。</string>
+    <string name="models_per_call_tiny" tools:ignore="UnusedResources">每次不到 $0.0001</string>
+    <string name="models_per_call" tools:ignore="UnusedResources">每次约 %1$s</string>
+    <string name="models_no_available" tools:ignore="UnusedResources">目前没有可用的模型</string>
+    <string name="models_auto_cheapest" tools:ignore="UnusedResources">按价格选最省的模型</string>
+    <string name="models_auto_now_price" tools:ignore="UnusedResources">现在是 %1$s：按价格估算最省</string>
+    <string name="models_auto_now_order" tools:ignore="UnusedResources">现在是 %1$s：都没有价格，按列表顺序选第一个</string>
+    <string name="models_auto" tools:ignore="UnusedResources">自动</string>
+    <string name="models_no_price" tools:ignore="UnusedResources">没有价格</string>
+    <string name="models_always_thinks" tools:ignore="UnusedResources">无法关闭思考</string>
+    <string name="models_platform" tools:ignore="UnusedResources">平台调用的模型</string>
+    <string name="models_platform_now" tools:ignore="UnusedResources">现在使用 %1$s</string>
+    <string name="models_platform_hint" tools:ignore="UnusedResources">回合结束后判断会话是否在等待你的输入、生成置顶消息的短标题时，会调用一次模型（不开启思考），用量照常记录。</string>
+    <string name="models_platform_auto_hint" tools:ignore="UnusedResources">选“自动”时，在能关闭思考的模型中，按价格估算一次调用（约 2,000 个输入 token、20 个输出 token）的花费，选最省的。价格来自 dsh 内置的模型目录（美元 / 百万 token），可能与提供方的现行价格不同；自定义接口的模型填写价格后才参与比较。</string>
+    <string name="models_kind_deepseek" tools:ignore="UnusedResources">内置</string>
+    <string name="models_kind_catalog" tools:ignore="UnusedResources">第三方</string>
+    <string name="models_kind_custom" tools:ignore="UnusedResources">自定义</string>
+    <string name="models_key_saved" tools:ignore="UnusedResources">已保存密钥 %1$s</string>
+    <string name="models_key_env" tools:ignore="UnusedResources">使用环境变量 %1$s</string>
+    <string name="models_key_missing_env" tools:ignore="UnusedResources">未设置密钥，也未检测到 %1$s</string>
+    <string name="models_key_missing" tools:ignore="UnusedResources">未设置密钥</string>
+    <string name="models_enabled_toast" tools:ignore="UnusedResources">已启用 %1$s。</string>
+    <string name="models_disabled_toast" tools:ignore="UnusedResources">已停用 %1$s。</string>
+    <string name="models_delete_title" tools:ignore="UnusedResources">删除“%1$s”？</string>
+    <string name="models_delete_body" tools:ignore="UnusedResources">它的密钥和模型列表将一并删除，无法恢复。</string>
+    <plurals name="models_delete_sessions" tools:ignore="UnusedResources">
+        <item quantity="other">有 %1$d 个会话正在使用它的模型，这些会话下次发消息时需要换一个模型。</item>
+    </plurals>
+    <string name="models_deleted" tools:ignore="UnusedResources">已删除 %1$s。</string>
+    <string name="models_disabled" tools:ignore="UnusedResources">已停用</string>
+    <string name="models_enable" tools:ignore="UnusedResources">启用 %1$s</string>
+    <string name="models_key_rejected" tools:ignore="UnusedResources">模型服务于 %1$s 拒绝了当前的密钥，请检查它是否正确、是否已失效或余额不足，必要时在“连接设置”中替换。</string>
+    <string name="models_no_models_yet" tools:ignore="UnusedResources">还没有模型，请在“管理模型”中添加。</string>
+    <string name="models_manage" tools:ignore="UnusedResources">管理模型</string>
+    <string name="models_connection" tools:ignore="UnusedResources">连接设置</string>
+    <string name="models_models_of" tools:ignore="UnusedResources">%1$s 的模型</string>
+    <string name="models_connection_of" tools:ignore="UnusedResources">%1$s 的连接设置</string>
+    <string name="models_list_saved" tools:ignore="UnusedResources">模型列表已保存。</string>
+    <string name="models_reset_title" tools:ignore="UnusedResources">恢复默认的模型列表？</string>
+    <string name="models_reset_body" tools:ignore="UnusedResources">将改回目录提供的模型和顺序，你添加和修改过的模型会被移除。</string>
+    <string name="models_reset_confirm" tools:ignore="UnusedResources">恢复默认</string>
+    <string name="models_reset_done" tools:ignore="UnusedResources">已恢复默认的模型列表。</string>
+    <string name="models_deepseek_listing_hint" tools:ignore="UnusedResources">使用 DeepSeek 发布的模型列表时，这里显示内置的模型；新发布的模型会自动出现在模型选择器中。</string>
+    <string name="models_reset_models" tools:ignore="UnusedResources">恢复默认模型</string>
+    <string name="models_base_url_required" tools:ignore="UnusedResources">请填写基础 URL。</string>
+    <string name="models_confirm_url" tools:ignore="UnusedResources">确认使用这个地址？</string>
+    <string name="models_save_anyway" tools:ignore="UnusedResources">仍然保存</string>
+    <string name="models_add_anyway" tools:ignore="UnusedResources">仍然添加</string>
+    <plurals name="models_saved_refit" tools:ignore="UnusedResources">
+        <item quantity="other">连接设置已保存；按 %1$s 调整了 %2$d 个模型的思考档位。</item>
+    </plurals>
+    <string name="models_saved_connection" tools:ignore="UnusedResources">连接设置已保存，下一次请求时生效。</string>
+    <string name="models_display_name" tools:ignore="UnusedResources">显示名称</string>
+    <string name="models_provider_id_fixed" tools:ignore="UnusedResources">Provider ID：%1$s（不能修改）</string>
+    <string name="models_env_name" tools:ignore="UnusedResources">环境变量名（可选）</string>
+    <string name="models_base_url" tools:ignore="UnusedResources">基础 URL</string>
+    <string name="models_default_url" tools:ignore="UnusedResources">留空时使用默认地址。</string>
+    <string name="models_default_url_with" tools:ignore="UnusedResources">留空时使用默认地址（%1$s）。</string>
+    <string name="models_protocol" tools:ignore="UnusedResources">API 协议</string>
+    <string name="models_api_key" tools:ignore="UnusedResources">API 密钥</string>
+    <string name="models_key_use_saved" tools:ignore="UnusedResources">使用已保存的密钥</string>
+    <string name="models_key_replace" tools:ignore="UnusedResources">保存以替换已保存的密钥</string>
+    <string name="models_key_use_new" tools:ignore="UnusedResources">保存后使用这个密钥</string>
+    <string name="models_key_env_detected" tools:ignore="UnusedResources">检测到环境变量 %1$s</string>
+    <string name="models_key_env_missing" tools:ignore="UnusedResources">未检测到 %1$s，请输入 API 密钥或配置该环境变量</string>
+    <string name="models_key_enter" tools:ignore="UnusedResources">请输入 API 密钥</string>
+    <string name="models_key_delete" tools:ignore="UnusedResources">保存后删除已保存的密钥</string>
+    <string name="models_key_delete_env" tools:ignore="UnusedResources">保存后删除已保存的密钥，改用环境变量 %1$s</string>
+    <string name="models_key_placeholder_env" tools:ignore="UnusedResources">留空使用环境认证</string>
+    <string name="models_hide_key" tools:ignore="UnusedResources">隐藏密钥</string>
+    <string name="models_show_key" tools:ignore="UnusedResources">显示密钥</string>
+    <string name="models_hide" tools:ignore="UnusedResources">隐藏</string>
+    <string name="models_show" tools:ignore="UnusedResources">显示</string>
+    <string name="models_url_plaintext" tools:ignore="UnusedResources">该地址不是 HTTPS，请求和密钥将以明文发往该地址。</string>
+    <string name="models_url_internal" tools:ignore="UnusedResources">该地址在内网或本机。</string>
+    <string name="models_cost" tools:ignore="UnusedResources">输入 %1$s / 输出 %2$s</string>
+    <string name="models_added" tools:ignore="UnusedResources">已添加 %1$s。</string>
+    <string name="models_add_provider" tools:ignore="UnusedResources">添加模型提供商</string>
+    <string name="models_provider_type" tools:ignore="UnusedResources">提供商的类型</string>
+    <string name="models_third_party" tools:ignore="UnusedResources">第三方模型提供商</string>
+    <string name="models_custom_api" tools:ignore="UnusedResources">自定义模型 API</string>
+    <plurals name="models_model_count" tools:ignore="UnusedResources">
+        <item quantity="other">%1$d 个模型</item>
+    </plurals>
+    <string name="models_change" tools:ignore="UnusedResources">换一个</string>
+    <string name="models_env_hint" tools:ignore="UnusedResources">密钥留空时读取上面列出的环境变量（主站进程的环境变量）。检测只看是否存在，不验证、不测试连接。</string>
+    <string name="models_search_provider" tools:ignore="UnusedResources">搜索提供商</string>
+    <string name="models_search_provider_hint" tools:ignore="UnusedResources">搜索，例如 openai、moonshotai</string>
+    <string name="models_detected" tools:ignore="UnusedResources">检测到 %1$s</string>
+    <string name="models_no_provider_match" tools:ignore="UnusedResources">没有匹配的提供商。目录中没有的，请用“自定义模型 API”。</string>
+    <string name="models_provider_id_hint" tools:ignore="UnusedResources">小写字母、数字和 -，以字母或数字开头；保存后不能修改（会话、默认模型都记着它）。</string>
+    <string name="models_name_placeholder" tools:ignore="UnusedResources">公司网关</string>
+    <string name="models_protocol_hint" tools:ignore="UnusedResources">选网关实际使用的协议；同时提供两种协议的网关要建两个提供商。Gemini API 的基础 URL 包含 API 版本，例如 %1$s。</string>
+    <string name="models_fact_context" tools:ignore="UnusedResources">上下文 %1$s</string>
+    <string name="models_fact_no_context" tools:ignore="UnusedResources">未填上下文窗口</string>
+    <string name="models_fact_output" tools:ignore="UnusedResources">输出 %1$s</string>
+    <string name="models_fact_image" tools:ignore="UnusedResources">图片</string>
+    <string name="models_fact_no_thinking" tools:ignore="UnusedResources">不思考</string>
+    <string name="models_fact_thinking" tools:ignore="UnusedResources">思考 %1$s</string>
+    <string name="models_fact_thinking_forced" tools:ignore="UnusedResources">思考 %1$s（不可关闭）</string>
+    <string name="models_fact_thinks" tools:ignore="UnusedResources">思考</string>
+    <string name="models_fact_thinks_forced" tools:ignore="UnusedResources">思考（不可关闭）</string>
+    <string name="models_search_list" tools:ignore="UnusedResources">在列表中搜索模型</string>
+    <plurals name="models_search_list_placeholder" tools:ignore="UnusedResources">
+        <item quantity="other">在 %1$d 个模型中搜索</item>
+    </plurals>
+    <string name="models_reorder" tools:ignore="UnusedResources">调整 %1$s 的顺序（上下方向键）</string>
+    <string name="models_remove" tools:ignore="UnusedResources">移除 %1$s</string>
+    <string name="models_empty" tools:ignore="UnusedResources">还没有模型。添加以后，它们会出现在模型选择器里。</string>
+    <string name="models_no_match" tools:ignore="UnusedResources">列表中没有匹配的模型。</string>
+    <string name="models_add_model" tools:ignore="UnusedResources">添加模型</string>
+    <string name="models_probe_empty" tools:ignore="UnusedResources">接口没有列出模型，请直接输入模型 ID 添加。</string>
+    <string name="models_add_subtitle_catalog" tools:ignore="UnusedResources">点击模型加入或移出列表</string>
+    <string name="models_add_subtitle" tools:ignore="UnusedResources">可以从接口获取，也可以输入模型 ID</string>
+    <string name="models_search_or_id" tools:ignore="UnusedResources">搜索或输入模型 ID</string>
+    <string name="models_search_models" tools:ignore="UnusedResources">搜索模型</string>
+    <string name="models_search_or_id_placeholder" tools:ignore="UnusedResources">搜索，或输入模型 ID</string>
+    <string name="models_need_base_url" tools:ignore="UnusedResources">请先填写基础 URL</string>
+    <string name="models_probing" tools:ignore="UnusedResources">正在获取…</string>
+    <string name="models_reprobe" tools:ignore="UnusedResources">重新获取</string>
+    <string name="models_probe" tools:ignore="UnusedResources">从接口获取</string>
+    <string name="models_add_by_id" tools:ignore="UnusedResources">以 %1$s 为模型 ID 添加</string>
+    <string name="models_catalog_models" tools:ignore="UnusedResources">目录中的模型（%1$d）</string>
+    <string name="models_reading_catalog" tools:ignore="UnusedResources">正在读取目录…</string>
+    <string name="models_probed_models" tools:ignore="UnusedResources">接口列出的模型（%1$d）</string>
+    <string name="models_unknown_specs" tools:ignore="UnusedResources">资料未知，添加后请填写上下文窗口</string>
+    <string name="models_dsh_catalog" tools:ignore="UnusedResources">dsh 内置目录中的模型</string>
+    <string name="models_dsh_catalog_note" tools:ignore="UnusedResources">网关上的模型 ID 可能与目录不同，选择后请核对。</string>
+    <string name="models_probe_hint" tools:ignore="UnusedResources">点击“从接口获取”列出接口上的模型；也可以直接输入模型 ID，常见模型会按 dsh 内置目录填好上下文窗口、思考档位和价格。</string>
+    <string name="models_probe_hint_no_url" tools:ignore="UnusedResources">填写基础 URL 后可以从接口获取模型；也可以直接输入模型 ID。</string>
+    <string name="models_done" tools:ignore="UnusedResources">完成</string>
+    <string name="models_id_required" tools:ignore="UnusedResources">请填写模型 ID。</string>
+    <string name="models_id_taken" tools:ignore="UnusedResources">列表中已有这个模型 ID。</string>
+    <string name="models_output_too_large" tools:ignore="UnusedResources">最大输出不能超过上下文窗口。</string>
+    <string name="models_known_filled" tools:ignore="UnusedResources">已按 dsh 内置目录中 %1$s 的资料填写。如果网关上的规格或价格不同，请在下面修改。</string>
+    <string name="models_known_filled_price" tools:ignore="UnusedResources">已按 dsh 内置目录中 %1$s 的资料填写（含官方价格）。如果网关上的规格或价格不同，请在下面修改。</string>
+    <string name="models_model_id" tools:ignore="UnusedResources">模型 ID</string>
+    <string name="models_model_id_hint" tools:ignore="UnusedResources">发给接口的模型名称，以网关文档为准。</string>
+    <string name="models_name_fallback" tools:ignore="UnusedResources">不填时显示模型 ID</string>
+    <string name="models_context_window" tools:ignore="UnusedResources">上下文窗口</string>
+    <string name="models_context_default" tools:ignore="UnusedResources">未填写时按 1M 计算；实际窗口更小时，对话变长后会超出上限而报错。</string>
+    <string name="models_max_output" tools:ignore="UnusedResources">最大输出</string>
+    <string name="models_images" tools:ignore="UnusedResources">支持图片输入</string>
+    <string name="models_images_hint" tools:ignore="UnusedResources">关闭时，图片不会发给这个模型。</string>
+    <string name="models_official_price_note" tools:ignore="UnusedResources">默认是官方价格；平台调用的模型选“自动”时按它挑最省的。</string>
+    <string name="models_levels" tools:ignore="UnusedResources">思考档位</string>
+    <string name="models_price" tools:ignore="UnusedResources">价格</string>
+    <string name="models_price_with_unit" tools:ignore="UnusedResources">%1$s（美元 / 百万 token）</string>
+    <string name="models_no_catalog_price" tools:ignore="UnusedResources">目录中没有价格</string>
+    <string name="models_fixed_deepseek" tools:ignore="UnusedResources">由 DeepSeek 决定，不能修改。</string>
+    <string name="models_fixed_catalog" tools:ignore="UnusedResources">来自 dsh 内置目录，不能修改。</string>
+    <string name="models_add" tools:ignore="UnusedResources">添加</string>
+    <string name="models_token_invalid" tools:ignore="UnusedResources">请填写数字，可以带 K、M 或“万”，例如 128K、1M。</string>
+    <plurals name="models_tokens" tools:ignore="UnusedResources">
+        <item quantity="other">%1$d token</item>
+    </plurals>
+    <string name="models_token_default" tools:ignore="UnusedResources">不填时按 %1$s 计</string>
+    <string name="models_price_optional" tools:ignore="UnusedResources">价格（选填）</string>
+    <string name="models_price_input" tools:ignore="UnusedResources">输入</string>
+    <string name="models_price_output" tools:ignore="UnusedResources">输出</string>
+    <string name="models_price_aria" tools:ignore="UnusedResources">%1$s价格（美元每百万 token）</string>
+    <string name="models_price_unit" tools:ignore="UnusedResources">美元 / 百万 token</string>
+    <string name="models_price_invalid" tools:ignore="UnusedResources">请填写不小于 0 的数字。</string>
+    <string name="models_price_half" tools:ignore="UnusedResources">输入和输出的价格要一起填。</string>
+    <string name="models_price_hint" tools:ignore="UnusedResources">平台调用的模型选“自动”时，按价格挑最省的；不填就不参与比较。</string>
+    <string name="models_supports_thinking" tools:ignore="UnusedResources">支持思考</string>
+    <string name="models_supports_thinking_hint" tools:ignore="UnusedResources">打开后，模型选择器里可以为它选思考强度。</string>
+    <string name="models_adaptive" tools:ignore="UnusedResources">自适应思考</string>
+    <string name="models_adaptive_hint" tools:ignore="UnusedResources">较新的 Claude 模型（Opus 4.6、Sonnet 4.6 之后）用 effort 控制思考；较早的模型不要打开。</string>
+    <string name="models_levels_legend" tools:ignore="UnusedResources">可选的思考档位</string>
+    <string name="models_keep_one" tools:ignore="UnusedResources">至少保留一档思考</string>
+    <string name="models_values" tools:ignore="UnusedResources">参数值</string>
+    <string name="models_modified" tools:ignore="UnusedResources">已修改</string>
+    <string name="models_value_aria" tools:ignore="UnusedResources">%1$s发送的 %2$s 值</string>
+    <string name="models_not_sent" tools:ignore="UnusedResources">不发送</string>
+    <string name="models_hint_cannot_off" tools:ignore="UnusedResources">未选“关闭”时，无法关闭这个模型的思考。</string>
+    <string name="models_hint_completions" tools:ignore="UnusedResources">选中的档位作为 reasoning_effort 发送，默认就是档位名；“关闭”默认不发送这个参数。</string>
+    <string name="models_hint_responses" tools:ignore="UnusedResources">选中的档位作为 reasoning.effort 发送，默认就是档位名；“关闭”默认不发送。</string>
+    <string name="models_hint_adaptive" tools:ignore="UnusedResources">开启思考时作为 effort 发送，默认就是档位名。</string>
+    <string name="models_hint_budget" tools:ignore="UnusedResources">按思考预算发送：每档的 token 数写在档位旁边。</string>
+    <string name="models_hint_gemini" tools:ignore="UnusedResources">Gemini API 只有这四档，按档位名发送，无法关闭思考。</string>
+    <string name="models_two_sentences" tools:ignore="UnusedResources">%1$s%2$s</string>
     <string name="settings_section_general" tools:ignore="UnusedResources">通用</string>
     <string name="settings_section_model" tools:ignore="UnusedResources">模型</string>
     <string name="settings_section_sessions" tools:ignore="UnusedResources">会话</string>

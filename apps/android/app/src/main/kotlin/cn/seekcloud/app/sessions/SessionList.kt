@@ -25,6 +25,8 @@ data class SessionSummary(
     val effort: String = "",
     /** 会话用的环境的名字；环境被删掉了时为 null；默认环境是空字符串（界面按语言显示名字）。 */
     val environmentName: String? = null,
+    /** 沙箱停着时是哪一种（#32）："asleep" 休眠、"reclaimed" 回收了；开着、还没建时为 null。旧的主站不给。 */
+    val sandbox: String? = null,
 )
 
 /** 会话的一个仓库：第一个是主仓库。[pullRequest] 是会话分支上最近的 PR。 */

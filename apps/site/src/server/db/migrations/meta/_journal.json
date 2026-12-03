@@ -162,6 +162,20 @@
       "when": 1795532455886,
       "tag": "0022_app_device_name_default",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796198167215,
+      "tag": "0023_sandbox-sleep",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796199413905,
+      "tag": "0024_sandbox-reclaim",
+      "breakpoints": true
     }
   ]
 }

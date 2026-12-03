@@ -141,6 +141,8 @@ fun SessionRoute(
     onBack: (() -> Unit)?,
     /** 打开会话菜单（和会话列表里长按的是同一个）。 */
     onMenu: (() -> Unit)? = null,
+    /** 打开侧栏（#221）：手机上左上角是这个按钮，返回键照旧回到新会话页；宽屏时为 null。 */
+    onSidebar: (() -> Unit)? = null,
 ) {
     LifecycleStartEffect(viewModel) {
         viewModel.start()
@@ -176,6 +178,7 @@ fun SessionRoute(
             connected = connected,
             missing = missing,
             onBack = onBack,
+            onSidebar = onSidebar,
             onText = viewModel::setText,
             onSend = { mode -> viewModel.send(mode = mode) },
             onRetry = { viewModel.send(it, fromComposer = false) },
@@ -230,6 +233,7 @@ fun SessionScreen(
     connected: Boolean,
     missing: Boolean,
     onBack: (() -> Unit)?,
+    onSidebar: (() -> Unit)? = null,
     onText: (String) -> Unit,
     onSend: (mode: String) -> Unit,
     onRetry: (String) -> Unit,
@@ -302,7 +306,9 @@ fun SessionScreen(
                     }
                 },
                 navigationIcon = {
-                    if (onBack != null) {
+                    if (onSidebar != null) {
+                        SidebarButton(onSidebar)
+                    } else if (onBack != null) {
                         IconButton(onClick = onBack) {
                             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.common_back))
                         }
@@ -434,6 +440,11 @@ private fun SessionInfoSheet(session: SessionSummary, status: String, detail: St
                     else -> env
                 },
             )
+            // 沙箱休眠了、回收了（#32）；主站以后加了别的说法不认得时不显示
+            when (session.sandbox) {
+                "asleep" -> InfoRow(stringResource(R.string.session_sandbox), stringResource(R.string.session_sandbox_asleep))
+                "reclaimed" -> InfoRow(stringResource(R.string.session_sandbox), stringResource(R.string.session_sandbox_reclaimed))
+            }
             if (session.repos.isEmpty()) InfoRow(stringResource(R.string.session_repo), stringResource(R.string.repo_no_repo))
             for (repo in session.repos) {
                 InfoRow(

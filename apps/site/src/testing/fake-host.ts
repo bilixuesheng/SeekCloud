@@ -10,6 +10,8 @@ type CommandOf<T extends HostCommand["type"]> = Extract<HostCommand, { type: T }
 export class FakeHost implements HostLink {
   readonly commands: HostCommand[] = [];
   manual = false;
+  /** 收到"休眠沙箱"时沙箱里还有几个后台命令在跑：大于 0 回 sandbox.busy，否则回 sandbox.slept（#32）。 */
+  backgroundJobs = 0;
   readonly #scripts: AgentEvent[][] = [];
   #sandboxFailure: SafeError | undefined;
   #onEvent: ((event: HostEvent) => Promise<void>) | undefined;
@@ -98,6 +100,15 @@ export class FakeHost implements HostLink {
         error
           ? { type: "sandbox.failed", sessionId: command.sessionId, error }
           : { type: "sandbox.ready", sessionId: command.sessionId },
+      );
+      return;
+    }
+    if (command.type === "sleep_sandbox") {
+      const jobs = this.backgroundJobs;
+      await this.#deliver(
+        jobs > 0
+          ? { type: "sandbox.busy", sessionId: command.sessionId, jobs }
+          : { type: "sandbox.slept", sessionId: command.sessionId },
       );
       return;
     }

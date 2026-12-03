@@ -11,30 +11,42 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cn.seekcloud.app.settings.AppPreferences
+import cn.seekcloud.app.ui.GLASS_TAB_BAR_TAG
+import cn.seekcloud.app.ui.SIDEBAR_TAG
+import java.nio.ByteBuffer
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -43,8 +55,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import cn.seekcloud.app.settings.AppPreferences
-import cn.seekcloud.app.ui.GLASS_TAB_BAR_TAG
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -114,10 +124,27 @@ class AppUiTest {
 
     /** 页面上（不在弹窗里）的按钮：页面能滚动时先滚到它那里再点。 */
     private fun tap(text: String, substring: Boolean = false) = explain("tap \"$text\"") {
-        val node = rule.onNode(hasText(text, substring = substring) and hasClickAction() and !hasAnyAncestor(isDialog()))
+        val matcher = hasText(text, substring = substring) and hasClickAction() and !hasAnyAncestor(isDialog())
+        val node = rule.onNode(matcher)
         runCatching { node.performScrollTo() }
+        clearOfTabBar(node, matcher)
         waitUntilStill(node)
         node.performClick()
+    }
+
+    /**
+     * 底栏浮在内容上面（#178）：滚到页面最下面的那一项正好在底栏后面，点下去落在底栏上。
+     * 被挡住时在它所在的滚动区域里往上滑一下（底栏也跟着收起），最多三次。
+     */
+    private fun clearOfTabBar(node: SemanticsNodeInteraction, matcher: SemanticsMatcher) {
+        repeat(3) {
+            val bar = rule.onAllNodes(hasTestTag(GLASS_TAB_BAR_TAG)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            if (bounds.bottom <= bar.top || bounds.top >= bar.bottom) return
+            val scroller = rule.onAllNodes(hasScrollAction() and hasAnyDescendant(matcher)).onLast()
+            scroller.performTouchInput { swipeUp(startY = bottom * 0.75f, endY = bottom * 0.45f) }
+            rule.waitForIdle()
+        }
     }
 
     /**
@@ -142,9 +169,10 @@ class AppUiTest {
         node.performClick()
     }
 
-    /** 会话列表右上角的"更多选项"里的一项。 */
+    /** 侧栏底部账户菜单里的一项（设置、换服务器、退出登录）。 */
     private fun menu(text: String) {
-        rule.onNode(hasContentDescription(s(R.string.sessions_more))).performClick()
+        waitForList()
+        rule.onNode(hasContentDescription(s(R.string.drawer_account_menu)) and hasClickAction()).performClick()
         waitFor(text)
         tap(text)
     }
@@ -189,10 +217,18 @@ class AppUiTest {
         waitForList()
     }
 
-    /** 登录以后进会话列表：等顶栏的"搜索会话"出来（别的测试可能已经在这台假主站上发起过会话，不看列表是不是空的）。 */
+    /**
+     * 打开侧栏里的会话列表（#221：登录以后是新会话页，列表在侧栏里）：手机上点左上角的按钮，宽屏时侧栏一直在。
+     * 等侧栏顶上的"搜索会话"出来（别的测试可能已经在这台假主站上发起过会话，不看列表是不是空的）。
+     */
     private fun waitForList() = explain("waitForList") {
-        val search = s(R.string.sidebar_search)
-        rule.waitUntil(20_000) { rule.onAllNodes(hasContentDescription(search)).fetchSemanticsNodes().isNotEmpty() }
+        val search = hasContentDescription(s(R.string.sidebar_search))
+        val opener = hasContentDescription(s(R.string.drawer_open)) and hasClickAction()
+        rule.waitUntil(20_000) {
+            rule.onAllNodes(search).fetchSemanticsNodes().isNotEmpty() || rule.onAllNodes(opener).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (rule.onAllNodes(search).fetchSemanticsNodes().isEmpty()) rule.onNode(opener).performClick()
+        rule.waitUntil(20_000) { rule.onAllNodes(search).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
     }
 
@@ -260,10 +296,10 @@ class AppUiTest {
         val text = "New from the app ${System.nanoTime()}"
         type(text)
         tap(s(R.string.new_session_submit))
-        // 发起以后直接进会话页：Agent 回复了（假主站默认回"收到。"）；返回列表，新会话在列表里
+        // 发起以后直接进会话页：Agent 回复了（假主站默认回"收到。"）；打开侧栏，新会话在列表里，那一行高亮
         waitFor(REPLY)
-        rule.onNode(hasContentDescription(s(R.string.common_back)) and hasClickAction()).performClick()
         waitForList()
+        rule.onNode(hasText(text) and isSelected()).assertExists()
         waitFor(text)
     }
 
@@ -406,6 +442,17 @@ class AppUiTest {
      * 系统的返回键（收起底部弹层、回到上一页）。按键会让模拟器离开触摸模式，之后点过的按钮会拿到焦点，
      * 有焦点时第一次按返回只清掉焦点；按完切回触摸模式，和手指操作时一样。
      */
+    /**
+     * 点顶栏的返回箭头。设置的子页面用它，不用系统的返回键：返回键发出去偶尔没被页面收到（底部提示刚出现时），
+     * 页面停在原地，下一步就找不到要点的东西。
+     */
+    private fun upArrow() = explain("upArrow") {
+        val node = rule.onNode(hasContentDescription(s(R.string.back)) and hasClickAction())
+        waitUntilStill(node)
+        node.performClick()
+        rule.waitForIdle()
+    }
+
     private fun back() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -422,8 +469,8 @@ class AppUiTest {
         launch()
         connect(siteB)
         signIn()
-        // 会话多到排进底栏下面，底栏才有内容可以折射（文字、未读的蓝点）
-        val samples = (1..16).map { startSession(siteB, "Glass sample $it") }
+        // 登录以后是新会话页（#221），底栏浮在它上面；先收起侧栏
+        openNewSession()
         waitForSamples()
         shell("mkdir -p $SCREENS")
         try {
@@ -474,33 +521,26 @@ class AppUiTest {
             }
         } finally {
             shell("cmd uimode night no")
-            // 删掉这些会话：假主站是几个测试共用的，列表太长时别的测试新发起的会话会排到屏幕外面
-            val token = appToken(siteB)
-            for (id in samples) {
-                val request = Request.Builder().url("$siteB/api/sessions/$id/delete").header("Authorization", "Bearer $token")
-                    .post("{}".toRequestBody(JSON)).build()
-                OkHttpClient().newCall(request).execute().close()
-            }
         }
     }
 
-    /** 等列表排满一屏（列表只画看得到的行，所以按行数等，不按哪一个）。 */
+    /** 等新会话页画好（底栏浮在它上面）。 */
     private fun waitForSamples() = explain("waitForSamples") {
-        rule.waitUntil(20_000) { rule.onAllNodes(hasText("Glass sample", substring = true)).fetchSemanticsNodes().size >= 10 }
+        waitFor(s(R.string.new_session_placeholder))
         rule.waitForIdle()
     }
 
     private fun prefs() = context.getSharedPreferences(AppPreferences.FILE, Context.MODE_PRIVATE)
 
     /**
-     * 一边录屏一边模拟手指操作底栏（#178）：按住第一项、慢慢拖到第三项再拖回第二项、松手，然后点一下第一项。
+     * 一边录屏一边模拟手指操作底栏（#178）：按住第一项、慢慢拖到第二项、拖回一半再拖回第二项、松手，然后点一下第一项。
      * 测试里的动画只在测试时钟往前走时才动，所以录的时候关掉自动走，自己一帧一帧往前推（每帧之间真的等 16 毫秒），
      * 录下来接近真实的速度。手指的事件经 UiAutomation 直接发给系统，和真的触摸一样。
      */
     private fun recordPress(file: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val bar = rule.onNode(hasTestTag(GLASS_TAB_BAR_TAG)).fetchSemanticsNode().boundsInWindow
-        val count = 3
+        val count = 2
         val inset = 4 * context.resources.displayMetrics.density
         val y = bar.center.y
         fun x(index: Float) = bar.left + inset + (bar.width - 2 * inset) * (index + 0.5f) / count
@@ -535,10 +575,12 @@ class AppUiTest {
             // 按住第一项：透镜鼓起来
             touch(MotionEvent.ACTION_DOWN, x(0f))
             frames(45)
-            // 慢慢拖到第三项，停一下，再拖回第二项
-            drag(0f, 2f, 40)
+            // 慢慢拖到第二项，停一下，拖回一半再拖到第二项
+            drag(0f, 1f, 40)
             frames(30)
-            drag(2f, 1f, 20)
+            drag(1f, 0.5f, 15)
+            frames(15)
+            drag(0.5f, 1f, 15)
             frames(30)
             // 松手：落到第二项再缩回去
             touch(MotionEvent.ACTION_UP, x(1f))
@@ -602,29 +644,211 @@ class AppUiTest {
             assertTrue(setting(siteB, "default-effort").contains("\"low\""))
             // 锁住的那一项不能再点
             rule.onNode(hasText(s(R.string.effort_max)) and hasClickAction()).assertIsNotEnabled()
-            back()
+            upArrow()
 
-            // 会话：宿主机断开后等待的时长
+            // 会话：闲置多久后休眠沙箱、休眠多久后回收（#32），宿主机断开后等待的时长。
+            // 几项里都有的时长（5、10、30 分钟）不点，免得认不出是哪一项的
             tap(s(R.string.settings_section_sessions))
-            waitFor(s(R.string.session_settings_grace))
-            val tenMinutes = MeasureFormat.getInstance(ULocale.forLocale(context.resources.configuration.locales[0]), MeasureFormat.FormatWidth.WIDE)
-                .format(Measure(10, MeasureUnit.MINUTE))
-            tap(tenMinutes)
-            rule.waitUntil(10_000) { setting(siteB, "host-offline-grace").contains("600") }
-            back()
+            waitFor(s(R.string.session_settings_idle))
+            waitFor(s(R.string.session_settings_reclaim))
+            val format = MeasureFormat.getInstance(ULocale.forLocale(context.resources.configuration.locales[0]), MeasureFormat.FormatWidth.WIDE)
+            tap(format.format(Measure(15, MeasureUnit.MINUTE)))
+            rule.waitUntil(10_000) { setting(siteB, "sandbox-idle").contains("15") }
+            tap(format.format(Measure(14, MeasureUnit.DAY)))
+            rule.waitUntil(10_000) { setting(siteB, "sandbox-reclaim").contains("14") }
+            tap(format.format(Measure(1, MeasureUnit.MINUTE)))
+            rule.waitUntil(10_000) { setting(siteB, "host-offline-grace").contains("60") }
+            upArrow()
 
             // 关于：署名（附加条款要求的原文）、许可证
             tap(s(R.string.settings_about))
             waitFor("基于 SeekCloud")
             waitFor(s(R.string.legal_agpl))
-            // 顶栏的返回箭头也回到分类列表
-            rule.onNode(hasContentDescription(s(R.string.back)) and hasClickAction()).performClick()
+            upArrow()
             waitFor(s(R.string.settings_section_general))
         } finally {
             lock(siteB)
             putSetting(siteB, "default-effort", """{"effort":"high"}""")
             putSetting(siteB, "host-offline-grace", """{"seconds":120}""")
+            putSetting(siteB, "sandbox-idle", """{"minutes":5}""")
+            putSetting(siteB, "sandbox-reclaim", """{"days":7}""")
         }
+    }
+
+    @Test
+    fun accountNicknameTwoFactorAndDevices() {
+        launch()
+        connect(siteB)
+        signIn()
+        try {
+            openSettings()
+            tap(s(R.string.settings_section_account))
+            // 登录着的设备：这一台标着"当前设备"
+            waitFor(s(R.string.account_sessions))
+            waitFor(s(R.string.device_current))
+
+            // 昵称（第一行的"设置"或"修改"）
+            val nickname = "Tester ${System.nanoTime() % 10_000}"
+            rule.onAllNodes((hasText(s(R.string.common_set)) or hasText(s(R.string.common_change))) and hasClickAction())
+                .onFirst().performClick()
+            type(nickname)
+            tapInDialog(s(R.string.common_save))
+            waitFor(nickname)
+
+            // 开启两步验证：输密码，拿到密钥，按主站的时钟算一个验证码填进去，恢复码只显示这一次
+            tap(s(R.string.two_factor_turn_on))
+            type(password)
+            tapInDialog(s(R.string.common_continue))
+            waitFor(s(R.string.two_factor_secret))
+            val secret = rule.onAllNodes(hasAnyAncestor(isDialog())).fetchSemanticsNodes()
+                .flatMap { node -> node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } }
+                .first { Regex("^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$").matches(it) }
+            type(totp(secret, siteNow(siteB)))
+            tapInDialog(s(R.string.two_factor_confirm_enable))
+            waitFor(s(R.string.two_factor_save_codes))
+            tapInDialog(s(R.string.two_factor_saved))
+            waitFor(context.resources.getQuantityString(R.plurals.two_factor_on, 10, 10))
+        } finally {
+            // 几个测试共用这台假主站：两步验证开着，别的测试就登录不了
+            OkHttpClient().newCall(
+                Request.Builder().url("$siteB/__test/two-factor-off").post("{}".toRequestBody(JSON)).build(),
+            ).execute().close()
+        }
+    }
+
+    @Test
+    fun githubAndDataPages() {
+        launch()
+        connect(siteB)
+        signIn()
+        try {
+            openSettings()
+            // GitHub：假主站没关联；AI 标识的开关当场存到主站
+            tap(s(R.string.settings_section_github))
+            waitFor(s(R.string.github_not_connected))
+            tap(s(R.string.ai_labels_trailer))
+            rule.waitUntil(10_000) { setting(siteB, "ai-labels").contains("\"commitTrailer\":false") }
+            upArrow()
+
+            // 数据：申请导出以后显示正在打包（假主站不跑定期任务，一直停在这一步）
+            tap(s(R.string.settings_section_data))
+            waitFor(s(R.string.data_export))
+            tap(s(R.string.data_export_button))
+            waitFor(s(R.string.data_building))
+        } finally {
+            putSetting(siteB, "ai-labels", """{"signature":true,"commitTrailer":true}""")
+        }
+    }
+
+    @Test
+    fun modelsPageSavesAKeyWithoutShowingIt() {
+        launch()
+        connect(siteB)
+        signIn()
+        openSettings()
+        tap(s(R.string.settings_section_model))
+        // 平台调用的模型和模型服务；内置的 DeepSeek 按界面语言写名字
+        waitFor(s(R.string.models_platform))
+        waitFor(s(R.string.models_deepseek_name))
+        // 换一个 key：保存以后只显示脱敏的预览
+        rule.onAllNodes(hasText(s(R.string.common_change)) and hasClickAction()).onFirst().performClick()
+        type("sk-ui-test-key-4321")
+        tapInDialog(s(R.string.common_save))
+        waitFor(s(R.string.models_saved_connection))
+        waitFor("4321", timeoutMs = 10_000)
+        rule.onAllNodes(hasText("sk-ui-test-key-4321", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun addsAndDeletesModelProviders() {
+        launch()
+        connect(siteB)
+        signIn()
+        openSettings()
+        tap(s(R.string.settings_section_model))
+        waitFor(s(R.string.models_deepseek_name))
+
+        // 第三方：搜目录、选一个、填 key
+        tap(s(R.string.models_add_provider))
+        waitFor(s(R.string.models_third_party))
+        typeInto(s(R.string.models_search_provider), "openai")
+        tap("OpenAI")
+        typeInto(s(R.string.models_api_key), "sk-ui-openai-9876")
+        tap(s(R.string.common_save))
+        waitFor(s(R.string.models_added, "OpenAI"))
+        waitFor("9876")
+
+        // 自定义接口：Provider ID、基础 URL，以输入的 ID 添加一个模型
+        tap(s(R.string.models_add_provider))
+        tap(s(R.string.models_custom_api))
+        typeInto("Provider ID", "ui-gateway")
+        typeInto(s(R.string.models_base_url), "https://gateway.example/v1")
+        tap(s(R.string.models_add_model))
+        typeInto(s(R.string.models_search_or_id), "ui-model-1")
+        tap(s(R.string.models_add_by_id, "ui-model-1"))
+        tap(s(R.string.models_done))
+        waitFor("ui-model-1")
+        tap(s(R.string.common_save))
+        // 地址解析不到、在内网时先确认（只提示不拦）
+        val added = s(R.string.models_added, "ui-gateway")
+        val anyway = s(R.string.models_add_anyway)
+        explain("save custom") {
+            rule.waitUntil(20_000) {
+                rule.onAllNodes(hasText(added) or hasText(anyway)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        if (rule.onAllNodes(hasText(anyway)).fetchSemanticsNodes().isNotEmpty()) tapInDialog(anyway)
+        waitFor(added)
+
+        // 删除：先确认（加的提供方都在最后，最后一个"删除"是刚加的自定义接口）
+        for (name in listOf("ui-gateway", "OpenAI")) {
+            explain("delete $name") {
+                val button = rule.onAllNodes(hasText(s(R.string.common_delete)) and hasClickAction() and !hasAnyAncestor(isDialog())).onLast()
+                button.performScrollTo()
+                button.performClick()
+            }
+            waitFor(s(R.string.models_delete_title, name))
+            tapInDialog(s(R.string.common_delete))
+            waitFor(s(R.string.models_deleted, name))
+        }
+        rule.onAllNodes(hasText("ui-model-1")).assertCountEquals(0)
+    }
+
+    /** 往标着 [label] 的输入框里填字（页面上有几个输入框时用）。 */
+    private fun typeInto(label: String, text: String) = explain("typeInto \"$label\"") {
+        val node = rule.onNode(hasSetTextAction() and hasText(label))
+        runCatching { node.performScrollTo() }
+        node.performTextReplacement(text)
+        hideKeyboard()
+    }
+
+    /** 假主站的时钟（假时钟，两步验证按它核对验证码）。 */
+    private fun siteNow(site: String): Long =
+        OkHttpClient().newCall(Request.Builder().url("$site/__test/now").build()).execute().use { response ->
+            Regex("\\d+").find(response.body.string())!!.value.toLong()
+        }
+
+    /** RFC 6238 的验证码（HMAC-SHA1、30 秒一步、6 位，和主站的 auth/totp.ts 一样）。密钥是 base32，可以带空格。 */
+    private fun totp(secret: String, timeMs: Long): String {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        val bytes = java.io.ByteArrayOutputStream()
+        var buffer = 0
+        var bits = 0
+        for (c in secret.replace(" ", "").uppercase().trimEnd('=')) {
+            buffer = (buffer shl 5) or alphabet.indexOf(c)
+            bits += 5
+            if (bits >= 8) {
+                bytes.write((buffer shr (bits - 8)) and 0xff)
+                bits -= 8
+            }
+        }
+        val mac = Mac.getInstance("HmacSHA1")
+        mac.init(SecretKeySpec(bytes.toByteArray(), "HmacSHA1"))
+        val hash = mac.doFinal(ByteBuffer.allocate(8).putLong(timeMs / 30_000).array())
+        val offset = hash[hash.size - 1].toInt() and 0xf
+        val value = ((hash[offset].toInt() and 0x7f) shl 24) or ((hash[offset + 1].toInt() and 0xff) shl 16) or
+            ((hash[offset + 2].toInt() and 0xff) shl 8) or (hash[offset + 3].toInt() and 0xff)
+        return "%06d".format(value % 1_000_000)
     }
 
     /** 主站上一项设置现在的值（JSON）。 */
@@ -737,7 +961,7 @@ class AppUiTest {
         connect(siteA)
         signIn()
         scenario?.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
-        // 横过来以后够宽：左边列表（底栏在列表那一栏的底部），右边新会话页
+        // 横过来以后够宽：侧栏常驻在左边，右边新会话页（底栏在右边那一栏的底部）
         waitFor(s(R.string.new_session_placeholder))
         waitForList()
         scenario?.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
@@ -754,8 +978,15 @@ class AppUiTest {
         }
     }
 
+    /** 去新会话页：侧栏开着时点侧栏里的"新会话"，不然点底栏的。 */
     private fun openNewSession() = explain("tap new session") {
-        rule.onNode(hasContentDescription(s(R.string.sidebar_new_session)) and hasClickAction()).performClick()
+        val inSidebar = hasText(s(R.string.sidebar_new_session)) and hasClickAction() and hasAnyAncestor(hasTestTag(SIDEBAR_TAG))
+        if (rule.onAllNodes(inSidebar).fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNode(inSidebar).performClick()
+        } else {
+            rule.onNode(hasContentDescription(s(R.string.sidebar_new_session)) and hasClickAction()).performClick()
+        }
+        rule.waitForIdle()
     }
 
     @Test

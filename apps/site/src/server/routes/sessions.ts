@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   REPO_ACCESS,
+  SANDBOX_RESTS,
   SESSION_STATUS_DETAILS,
   SESSION_STATUSES,
   THINKING_EFFORTS,
@@ -43,6 +44,10 @@ export const Session = z
       .openapi({ description: "在侧栏的哪个分组里；置顶的、在“最近”里的为 null" }),
     sortKey: z.number().openapi({ description: "侧栏里的顺序：每一类里按它从大到小排" }),
     unread: z.boolean().openapi({ description: "有新内容（回合结束时没人开着这个会话）" }),
+    sandbox: z.enum(SANDBOX_RESTS).nullable().openapi({
+      description:
+        "沙箱停着时是哪一种：asleep 休眠（文件还在，发消息时启动），reclaimed 回收了（发消息时从会话分支重建）；开着、还没建、正在准备时为 null",
+    }),
     createdAt: z.string().openapi({ format: "date-time" }),
     updatedAt: z.string().openapi({ format: "date-time" }),
   })

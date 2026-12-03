@@ -236,9 +236,16 @@ describe("宿主机到主站的连接", () => {
         calls.push(`prepare ${sessionId} ${aiLabels.commitTrailer}`);
         if (sessionId === "slow") await slow;
         if (sessionId === "broken") throw new Error("docker 说：镜像拉不下来（内部地址 10.0.0.1）");
+        return "created";
       },
       async setAiLabels(sessionId, aiLabels) {
         calls.push(`labels ${sessionId} ${aiLabels.commitTrailer}`);
+      },
+      async stop(sessionId) {
+        calls.push(`stop ${sessionId}`);
+      },
+      async running() {
+        return true;
       },
       async destroy(sessionId) {
         calls.push(`destroy ${sessionId}`);
@@ -317,9 +324,14 @@ describe("宿主机到主站的连接", () => {
           githubToken: ref.sessions?.get(sessionId)?.githubToken,
         });
         if (sessionId === "bad") throw new CloneError("克隆 acme/app：fatal: repository not found");
+        return "created";
       },
       async setAiLabels() {},
       async destroy() {},
+      async stop() {},
+      async running() {
+        return true;
+      },
       async count() {
         return 0;
       },
@@ -379,9 +391,15 @@ describe("宿主机到主站的连接", () => {
   it("准备沙箱带着 Agent 的会话文件：沙箱好了以后交给 Agent 放回去；放不回去也照样回沙箱好了", async () => {
     const restored: string[] = [];
     const sandboxes: SandboxHost = {
-      async prepare() {},
+      async prepare() {
+        return "created" as const;
+      },
       async setAiLabels() {},
       async destroy() {},
+      async stop() {},
+      async running() {
+        return true;
+      },
       async count() {
         return 0;
       },
@@ -420,6 +438,102 @@ describe("宿主机到主站的连接", () => {
     );
     expect(restored.sort()).toEqual(["broken QUJD", "s1 QUJD"]);
     expect(logs.some((l) => l.includes("tar 坏了"))).toBe(true);
+  });
+
+  it("休眠（#32）：有后台命令时不停、回 busy；没有时作废令牌、断开 Agent、停沙箱、回 slept；唤醒换新令牌", async () => {
+    const calls: string[] = [];
+    let running = true;
+    let jobs: number | Error = 2;
+    const sandboxes: SandboxHost = {
+      async prepare(sessionId) {
+        calls.push(`prepare ${sessionId}`);
+        const start = running ? "running" : "started";
+        running = true;
+        return start;
+      },
+      async setAiLabels() {},
+      async destroy() {},
+      async stop(sessionId) {
+        calls.push(`stop ${sessionId}`);
+        running = false;
+      },
+      async running() {
+        return running;
+      },
+      async count() {
+        return 0;
+      },
+    };
+    const agents: AgentHost = {
+      async startTurn() {},
+      async inject() {},
+      async stopTurn() {},
+      close(sessionId) {
+        calls.push(`close ${sessionId}`);
+      },
+      async busy() {
+        if (jobs instanceof Error) throw jobs;
+        return jobs;
+      },
+      sandboxStarted(sessionId, start) {
+        calls.push(`started ${sessionId} ${start}`);
+      },
+    };
+    const { site, sessions } = await setup(sandboxes, agents);
+    const prepare = () =>
+      site.command({
+        type: "prepare_sandbox",
+        sessionId: "s1",
+        repos: [],
+        environmentId: "e1",
+        model: "m",
+        effort: "high",
+        aiLabels: { signature: true, commitTrailer: true },
+      });
+    prepare();
+    await site.until(() => site.events().length === 1);
+    const first = sessions.get("s1")?.sessionToken;
+
+    // 还有两个后台命令在跑：不停，令牌照旧
+    site.command({ type: "sleep_sandbox", sessionId: "s1" });
+    await site.until(() => site.events().length === 2);
+    expect(site.events()[1]?.event).toEqual({ type: "sandbox.busy", sessionId: "s1", jobs: 2 });
+    expect(calls).not.toContain("stop s1");
+    // 沙箱还开着时又准备一次：沿用原来的令牌（Agent 和后台命令手里拿着它）
+    prepare();
+    await site.until(() => site.events().length === 3);
+    expect(sessions.get("s1")?.sessionToken).toBe(first);
+    // 沙箱一直开着：不用告诉 Agent 什么
+    expect(calls.filter((c) => c.startsWith("started"))).toEqual([]);
+
+    // 读不出来：当作还在忙
+    jobs = new Error("node 不在");
+    site.command({ type: "sleep_sandbox", sessionId: "s1" });
+    await site.until(() => site.events().length === 4);
+    expect(site.events()[3]?.event).toEqual({ type: "sandbox.busy", sessionId: "s1", jobs: 0 });
+
+    // 闲下来了：作废令牌、断开 Agent、停沙箱
+    jobs = 0;
+    site.command({ type: "sleep_sandbox", sessionId: "s1" });
+    await site.until(() => site.events().length === 5);
+    expect(site.events()[4]?.event).toEqual({ type: "sandbox.slept", sessionId: "s1" });
+    expect(sessions.get("s1")).toBeUndefined();
+    expect(calls.slice(-2)).toEqual(["close s1", "stop s1"]);
+
+    // 已经停着：不问 Agent，直接回 slept
+    jobs = new Error("不该问");
+    site.command({ type: "sleep_sandbox", sessionId: "s1" });
+    await site.until(() => site.events().length === 6);
+    expect(site.events()[5]?.event).toEqual({ type: "sandbox.slept", sessionId: "s1" });
+
+    // 唤醒：启动原来的沙箱，换一个新令牌
+    prepare();
+    await site.until(() => site.events().length === 7);
+    expect(site.events()[6]?.event).toEqual({ type: "sandbox.ready", sessionId: "s1" });
+    expect(sessions.get("s1")?.sessionToken).toMatch(/^[\w-]{43}$/);
+    expect(sessions.get("s1")?.sessionToken).not.toBe(first);
+    // 下一个回合要告诉 Agent 沙箱休眠过
+    expect(calls.filter((c) => c.startsWith("started"))).toEqual(["started s1 started"]);
   });
 
   it("有 Agent 时：开始回合交给它（带上是不是第一个回合），插话、停止也转过去；删除沙箱时先断开它", async () => {

@@ -56,7 +56,12 @@ export const appEn: AppCatalog = {
   switch_server: "Switch server",
 
   sessions_offline: "Disconnected. Reconnecting…",
-  sessions_more: "More options",
+  drawer_account_menu: "Account menu",
+
+  authenticator_open: "Open in authenticator app",
+  export_saved: "The exported data has been saved.",
+  authenticator_missing:
+    "No authenticator app found. Copy the key and add it in your authenticator manually.",
   sessions_clear_search: "Clear search",
   sessions_expand: "Expand",
   sessions_collapse: "Collapse",
@@ -90,7 +95,7 @@ export const appEn: AppCatalog = {
   link_open_confirm: "Open",
 
   // Tab bar and app settings (#178; the other settings categories are #181)
-  tabs_sessions: "Sessions",
+  drawer_open: "Open session list",
   tabs_settings: "Settings",
   settings_title: "Settings",
   settings_glass: "Glass effect",
@@ -102,7 +107,10 @@ export const appEn: AppCatalog = {
     "This device shows frosted glass (Android 12 or earlier, Battery Saver, or slow rendering), so both options look the same.",
   settings_server: "Server",
   settings_web: "Open settings on the web",
-  settings_web_hint: "Account, GitHub, model and other settings are on the web for now.",
+  settings_web_hint:
+    "Model lists, model options, passkeys and some other settings are on the web for now.",
+  settings_models_web_hint:
+    "Adding, removing and reordering models and changing model options are on the web for now.",
   settings_appearance_hint: "Appearance and the glass effect apply only to the app on this device.",
   settings_app: "App",
   settings_about: "About",
